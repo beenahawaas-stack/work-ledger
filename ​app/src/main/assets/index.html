@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4338ca" />
+  <title>Work Ledger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --grid-line: #cbd5e1;
+      --panel: #ffffff;
+      --canvas: #f8fafc;
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-deep: #312e81;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 14px 34px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.16);
+      font-family: "Inter", "Noto Sans Arabic", "Tajawal", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(79, 70, 229, 0.06), transparent 42%),
+        radial-gradient(circle at 92% 6%, rgba(5, 150, 105, 0.05), transparent 38%),
+        var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.985); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    :focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(79, 70, 229, 0.12), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(5, 150, 105, 0.1), transparent 45%),
+        #f1f5f9;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .lock-screen.open { display: flex; }
+
+    .lock-card {
+      width: min(440px, 100%);
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg);
+      padding: 28px 24px;
+    }
+
+    .lock-top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+
+    .lock-badge {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--indigo), var(--indigo-dark));
+      color: #ffffff; display: grid; place-items: center;
+      font-size: 22px; font-weight: 900; margin: 0 auto 12px;
+      box-shadow: 0 8px 18px rgba(79, 70, 229, 0.24);
+    }
+
+    .lock-title { margin: 0; text-align: center; font-size: 21px; font-weight: 850; letter-spacing: -0.025em; }
+    .lock-sub { margin: 6px 0 20px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .lock-form { display: grid; gap: 14px; }
+
+    .lock-error {
+      padding: 10px 12px; border-radius: 11px;
+      background: var(--danger-soft); border: 1px solid #fecaca;
+      color: var(--danger); font-size: 12.5px; font-weight: 700; display: none;
+    }
+    .lock-error.visible { display: block; }
+
+    .lock-footer-links {
+      margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .link-btn { border: 0; background: transparent; color: var(--indigo-dark); font-size: 12.5px; font-weight: 750; padding: 4px 6px; border-radius: 8px; }
+    .link-btn:hover { background: var(--indigo-soft); }
+    .link-btn.danger { color: var(--danger); }
+    .link-btn.danger:hover { background: var(--danger-soft); }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line); padding: 11px 20px; box-shadow: var(--shadow-xs);
+    }
+    .topbar-inner { max-width: 1600px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--indigo), var(--indigo-dark));
+      color: #ffffff; display: grid; place-items: center; font-weight: 900; font-size: 20px; flex: 0 0 auto;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.22);
+    }
+    .brand-title { margin: 0; font-size: 17px; font-weight: 850; letter-spacing: -0.025em; line-height: 1.15; color: var(--ink); }
+    .brand-sheet {
+      margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--indigo-dark);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .brand-sheet::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--emerald); flex: 0 0 auto; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lock-pill-btn {
+      border: 1px solid #cbd5e1; background: #ffffff; color: var(--ink-secondary);
+      padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow-xs);
+    }
+    .lock-pill-btn:hover { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo-dark); }
+
+    .lang-switch { display: inline-flex; align-items: center; background: #f1f5f9; padding: 3px; border-radius: 11px; border: 1px solid var(--line); gap: 2px; }
+    .lang-btn { border: 1px solid transparent; background: transparent; color: var(--ink-secondary); padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .lang-btn:hover { background: #ffffff; color: var(--ink); }
+    .lang-btn.active { background: #ffffff; color: var(--indigo-dark); border-color: var(--indigo-border); box-shadow: var(--shadow-xs); }
+
+    .tab-bar { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 13px; border: 1px solid var(--line); }
+    .nav-tab { border: 1px solid transparent; background: transparent; color: var(--ink-secondary); padding: 8px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 750; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .nav-tab:hover { background: #ffffff; color: var(--ink); }
+    .nav-tab.active { background: linear-gradient(135deg, var(--indigo), var(--indigo-dark)); color: #ffffff; box-shadow: 0 5px 12px rgba(67, 56, 202, 0.24); }
+    .count-pill { background: rgba(255, 255, 255, 0.24); color: inherit; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 850; }
+    .nav-tab:not(.active) .count-pill { background: #ffffff; color: var(--indigo-dark); border: 1px solid var(--line); }
+
+    .page-view { width: 100%; }
+    .page-view[hidden] { display: none !important; }
+
+    .entry-wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 72px; display: grid; gap: 20px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-md); overflow: hidden; }
+    .entry-card-header { padding: 22px 26px 18px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .entry-card-header h2 { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.03em; color: var(--ink); }
+    .entry-card-header p { margin: 5px 0 0; font-size: 13.5px; color: var(--muted); }
+
+    .active-sheet-chip { display: inline-flex; align-items: center; gap: 7px; background: var(--indigo-soft); color: var(--indigo-dark); border: 1px solid var(--indigo-border); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .active-sheet-chip::before { content: ""; width: 7px; height: 7px; border-radius: 999px; background: var(--indigo); }
+
+    .entry-controls-bar { padding: 14px 26px; background: #f8fafc; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .sheet-select-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sheet-select-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    [dir="rtl"] .sheet-select-label, [dir="rtl"] .field label { text-transform: none; letter-spacing: 0; }
+    .sheet-select { border: 1px solid #cbd5e1; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700; color: var(--ink); background: #ffffff; outline: none; box-shadow: var(--shadow-xs); }
+    .sheet-select:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+    .entry-toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .mini-btn { border: 1px solid #cbd5e1; background: #ffffff; color: var(--ink-secondary); padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 750; box-shadow: var(--shadow-xs); }
+    .mini-btn:hover:not(:disabled) { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo-dark); }
+    .mini-btn.danger-outline { border-color: #fecaca; color: var(--danger); background: #ffffff; }
+    .mini-btn.danger-outline:hover:not(:disabled) { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
+
+    .entry-form { padding: 24px 26px 28px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .custom-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+    .custom-grid:empty { display: none; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field[hidden] { display: none !important; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-secondary); }
+    .field input, .field select, .field textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 500; color: var(--ink); background: #ffffff; outline: none; box-shadow: var(--shadow-xs); }
+    .field input::placeholder, .field textarea::placeholder { color: #94a3b8; }
+    .field input:hover, .field select:hover, .field textarea:hover { border-color: #94a3b8; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--indigo); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14); }
+
+    .stepper { display: flex; align-items: center; gap: 8px; }
+    .step-btn { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; border: 1px solid var(--indigo-border); background: var(--indigo-soft); color: var(--indigo-dark); font-size: 21px; font-weight: 800; display: grid; place-items: center; }
+    .step-btn:hover { background: var(--indigo); color: #ffffff; border-color: var(--indigo); box-shadow: 0 6px 14px rgba(79, 70, 229, 0.22); }
+
+    .earned-box { background: linear-gradient(135deg, var(--emerald-soft) 0%, #f0fdf9 100%); border: 1px solid var(--emerald-border); border-radius: 16px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .earned-label { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--emerald); }
+    [dir="rtl"] .earned-label { text-transform: none; letter-spacing: 0; }
+    .earned-sub { font-size: 12.5px; font-weight: 500; color: var(--ink-secondary); margin-top: 3px; }
+    .earned-value { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--emerald); }
+
+    .entry-status-banner { margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--emerald-soft); border: 1px solid var(--emerald-border); color: var(--emerald); font-size: 13px; font-weight: 750; display: none; }
+    .entry-status-banner.visible { display: block; }
+
+    .entry-actions { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .btn-ghost { border: 1px solid var(--line); background: #ffffff; color: var(--ink-secondary); padding: 11px 17px; border-radius: 12px; font-size: 13.5px; font-weight: 700; box-shadow: var(--shadow-xs); }
+    .btn-ghost:hover { background: #f8fafc; border-color: #cbd5e1; color: var(--ink); }
+    .btn-primary { border: 1px solid var(--indigo-dark); background: linear-gradient(135deg, var(--indigo), var(--indigo-dark)); color: #ffffff; padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 800; box-shadow: 0 8px 20px rgba(67, 56, 202, 0.25); }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--indigo-dark), var(--indigo-deep)); box-shadow: 0 10px 24px rgba(49, 46, 129, 0.28); }
+    .btn-danger { border: 1px solid #b91c1c; background: linear-gradient(135deg, #ef4444, #dc2626); color: #ffffff; padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 800; box-shadow: 0 8px 20px rgba(220, 38, 38, 0.24); }
+    .btn-danger:hover { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+
+    .groups-card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-sm); overflow: hidden; }
+    .groups-header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: #fafbff; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .groups-header h3 { margin: 0; font-size: 16px; font-weight: 850; color: var(--ink); }
+    .groups-header p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .groups-body { padding: 16px 20px 20px; display: grid; gap: 12px; }
+    .date-group-item { border: 1px solid var(--line); border-radius: 15px; background: #ffffff; overflow: hidden; }
+    .date-group-trigger { width: 100%; border: 0; background: #f8fafc; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: start; }
+    .date-group-trigger:hover { background: var(--indigo-soft); }
+    .date-group-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .date-chevron { font-size: 12px; font-weight: 900; color: var(--indigo-dark); width: 16px; text-align: center; }
+    .date-group-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+    .date-group-count { font-size: 11.5px; font-weight: 750; color: var(--indigo-dark); background: var(--indigo-soft); border: 1px solid var(--indigo-border); padding: 2px 8px; border-radius: 999px; }
+    .date-group-totals { font-size: 12.5px; font-weight: 800; color: var(--emerald); white-space: nowrap; }
+    .date-group-entries { padding: 10px 16px 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+    .date-group-entries[hidden] { display: none !important; }
+    .group-entry-row { padding: 10px 12px; border-radius: 11px; background: #fafbff; border: 1px solid #eef2ff; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+    .group-entry-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink); font-weight: 650; }
+    .group-entry-meta { font-size: 12px; color: var(--muted); }
+    .group-entry-amount { font-weight: 850; color: var(--emerald); white-space: nowrap; }
+
+    .support-card { background: #ffffff; border: 1px solid var(--line); border-radius: 22px; padding: 20px 24px; box-shadow: var(--shadow-sm); }
+    .support-title { margin: 0 0 14px; font-size: 16px; font-weight: 850; color: var(--ink-secondary); letter-spacing: -0.01em; }
+    .support-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+    .support-pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 14px; font-size: 14.5px; font-weight: 800; text-decoration: none; direction: ltr; unicode-bidi: isolate; transition: transform 0.14s ease, box-shadow 0.16s ease, background-color 0.16s ease; }
+    .support-pill:active { transform: scale(0.985); }
+    .support-pill.whatsapp { background: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; }
+    .support-pill.whatsapp:hover { background: #d1fae5; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.15); }
+    .support-pill.email { background: #ffffff; border: 1px solid #cbd5e1; color: #334155; }
+    .support-pill.email:hover { background: #f8fafc; border-color: #94a3b8; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+
+    .data-page { height: calc(100vh - 63px); min-height: 460px; padding: 12px 16px 36px; display: flex; flex-direction: column; }
+    .sheet-frame { background: #ffffff; border: 1px solid var(--grid-line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; flex: 1; min-height: 0; box-shadow: var(--shadow-md); }
+    .top-sheet-tabs-bar { background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%); border-bottom: 1px solid var(--grid-line); padding: 8px 12px; display: flex; align-items: center; gap: 8px; overflow-x: auto; flex: 0 0 auto; }
+    .add-tab-btn { height: 32px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--indigo-border); background: #ffffff; color: var(--indigo-dark); font-weight: 850; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; box-shadow: var(--shadow-xs); }
+    .add-tab-btn:hover { background: var(--indigo); border-color: var(--indigo); color: #ffffff; }
+    .sheet-tab-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: #ffffff; border-radius: 9px; overflow: hidden; flex: 0 0 auto; box-shadow: var(--shadow-xs); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .sheet-tab-chip.active { border-color: var(--indigo); background: var(--indigo-soft); box-shadow: 0 2px 6px rgba(79, 70, 229, 0.14); }
+    .sheet-tab-chip.tab-pressing, .sheet-tab-chip.tab-context-active { border-color: var(--indigo-dark); background: var(--indigo); }
+    .sheet-tab-chip.tab-pressing .sheet-tab-btn, .sheet-tab-chip.tab-context-active .sheet-tab-btn { color: #ffffff; font-weight: 850; }
+    .sheet-tab-btn { border: 0; background: transparent; color: var(--ink-secondary); padding: 6px 12px; font-size: 13px; font-weight: 750; white-space: nowrap; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .sheet-tab-btn:hover { color: var(--ink); }
+    .sheet-tab-chip.active .sheet-tab-btn { color: var(--indigo-dark); font-weight: 850; }
+    .sheet-tab-del-btn { border: 0; border-inline-start: 1px solid rgba(148, 163, 184, 0.35); background: transparent; color: var(--muted); padding: 6px 9px; font-size: 13px; font-weight: 900; line-height: 1; }
+    .sheet-tab-del-btn:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .data-toolbar { padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid var(--grid-line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; flex: 0 0 auto; }
+    .data-toolbar-left, .data-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sheet-pill { background: var(--indigo-soft); color: var(--indigo-dark); border: 1px solid var(--indigo-border); padding: 5px 11px; border-radius: 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .row-badge { font-size: 12px; font-weight: 750; color: var(--muted); padding: 0 4px; }
+
+    .zoom-cluster { display: inline-flex; align-items: center; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-xs); }
+    .zoom-btn { border: 0; background: transparent; color: var(--ink-secondary); padding: 6px 11px; font-size: 13px; font-weight: 800; line-height: 1.2; }
+    .zoom-btn:hover { background: var(--indigo-soft); color: var(--indigo-dark); }
+    .zoom-btn + .zoom-btn { border-inline-start: 1px solid var(--line); }
+    .zoom-level-btn { min-width: 54px; text-align: center; color: var(--indigo-dark); font-size: 12px; font-weight: 850; }
+
+    .grid-action-btn { border: 1px solid #cbd5e1; background: #ffffff; color: var(--ink-secondary); padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 750; box-shadow: var(--shadow-xs); white-space: nowrap; }
+    .grid-action-btn:hover { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo-dark); }
+    .grid-action-btn.primary-sm { background: linear-gradient(135deg, var(--indigo), var(--indigo-dark)); border-color: var(--indigo-dark); color: #ffffff; }
+    .grid-action-btn.primary-sm:hover { background: linear-gradient(135deg, var(--indigo-dark), var(--indigo-deep)); color: #ffffff; }
+
+    .rows-viewport { flex: 1; min-height: 0; overflow: auto; background: #ffffff; position: relative; }
+    .rows-viewport[hidden] { display: none !important; }
+    .zoom-stage { display: inline-block; min-width: 100%; transform-origin: top left; }
+    [dir="rtl"] .zoom-stage { transform-origin: top right; }
+
+    .rows-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 13.5px; }
+    .rows-table thead th { position: sticky; top: 0; z-index: 3; background: #f8fafc; border-inline-end: 1px solid var(--grid-line); border-bottom: 2px solid var(--indigo-border); padding: 0; text-align: start; user-select: none; }
+    .rows-table th.num-head { width: 52px; min-width: 52px; text-align: center; background: #eef2ff; inset-inline-start: 0; z-index: 4; }
+    .col-letter { display: block; text-align: center; font-size: 10.5px; font-weight: 850; letter-spacing: 0.04em; color: var(--indigo-dark); background: #eef2ff; padding: 3px 8px; border-bottom: 1px solid var(--grid-line); }
+    .col-title { display: block; padding: 8px 12px; font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .rows-table td.row-index { width: 52px; min-width: 52px; text-align: center; background: #f8fafc; color: var(--muted); font-size: 12px; font-weight: 750; border-inline-end: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line); position: sticky; inset-inline-start: 0; z-index: 2; user-select: none; }
+    .rows-table tbody tr { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background-color 0.14s ease; }
+    .rows-table tbody td { padding: 0; border-inline-end: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line); background: #ffffff; height: 40px; vertical-align: middle; }
+    .rows-table tbody tr:hover td:not(.row-index) { background: #f8faff; }
+    .rows-table tbody tr.row-pressing td:not(.row-index), .rows-table tbody tr.row-context-active td:not(.row-index) { background: var(--indigo-soft) !important; }
+    .rows-table tbody tr.row-context-active td.row-index { background: var(--indigo); color: #ffffff; }
+
+    .cell-box { padding: 8px 12px; min-height: 39px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: cell; color: var(--ink); }
+    .cell-box.num-align { justify-content: flex-end; }
+    .cell-box.earned-cell { justify-content: flex-end; font-weight: 850; color: var(--emerald); background: #f6fdf9; }
+    .cell-box.is-selected { outline: 2px solid var(--indigo); outline-offset: -2px; background: var(--indigo-soft) !important; color: var(--indigo-deep); }
+    .cell-input { width: 100%; height: 39px; border: 2px solid var(--indigo); border-radius: 0; padding: 5px 10px; font-size: 13.5px; background: #ffffff; color: var(--ink); outline: none; user-select: text; -webkit-user-select: text; }
+
+    .row-context-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(15, 23, 42, 0.22); display: none; }
+    .row-context-backdrop.open { display: block; }
+    .row-context-menu { position: fixed; z-index: 60; min-width: 215px; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lg); padding: 6px; display: none; flex-direction: column; gap: 2px; animation: menuPop 0.14s ease-out; }
+    .row-context-menu.open { display: flex; }
+
+    @keyframes menuPop {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .context-menu-header { padding: 6px 12px 7px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 3px; }
+    [dir="rtl"] .context-menu-header { text-transform: none; letter-spacing: 0; }
+    .context-menu-item { width: 100%; border: 0; background: transparent; color: var(--ink); padding: 10px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: start; }
+    .context-menu-item:hover:not(:disabled) { background: var(--indigo-soft); color: var(--indigo-dark); }
+    .context-menu-item.danger { color: var(--danger); }
+    .context-menu-item.danger:hover { background: var(--danger-soft); color: var(--danger); }
+    .context-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+    .context-menu-left { display: inline-flex; align-items: center; gap: 10px; }
+    .context-menu-icon { width: 18px; text-align: center; font-size: 14px; }
+    .context-menu-hint { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .context-menu-divider { height: 1px; background: var(--line); margin: 4px 6px; }
+
+    .empty-rows { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; text-align: center; }
+    .empty-rows[hidden] { display: none !important; }
+    .empty-rows h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; color: var(--ink); }
+    .empty-rows p { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+
+    .modal-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 18px; }
+    .modal-overlay.open { display: flex; }
+    .modal-card { background: #ffffff; border: 1px solid var(--line); border-radius: 22px; width: min(600px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .modal-head { padding: 20px 24px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-head h3 { margin: 0; font-size: 19px; font-weight: 850; letter-spacing: -0.02em; }
+    .close-btn { border: 1px solid var(--line); background: #f8fafc; color: var(--ink-secondary); width: 34px; height: 34px; border-radius: 10px; font-size: 18px; font-weight: 800; }
+    .close-btn:hover { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+    .modal-body { padding: 20px 24px 24px; }
+    .paste-textarea { min-height: 175px; resize: vertical; font-size: 13px; line-height: 1.45; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Noto Sans Arabic", monospace; }
+    .paste-preview-note { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--indigo-dark); }
+    .col-list { display: grid; gap: 10px; margin-top: 10px; }
+    .col-row { display: flex; align-items: center; gap: 8px; }
+    .col-row input { flex: 1; border: 1px solid #cbd5e1; border-radius: 11px; padding: 9px 12px; font-size: 13.5px; color: var(--ink); }
+    .col-row input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); outline: none; }
+    .col-tag-btn { border: 1px solid var(--indigo-border); background: var(--indigo-soft); color: var(--indigo-dark); padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .col-tag-btn:hover { background: var(--indigo); border-color: var(--indigo); color: #ffffff; }
+    .col-del-btn { border: 1px solid #fecaca; background: var(--danger-soft); color: var(--danger); width: 36px; height: 36px; border-radius: 10px; font-weight: 900; }
+    .col-del-btn:hover { background: var(--danger); color: #ffffff; }
+    .share-options-grid { display: grid; gap: 10px; margin-top: 8px; }
+    .share-option-btn { width: 100%; text-align: start; border: 1px solid #cbd5e1; background: #f8fafc; color: var(--ink); padding: 12px 14px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
+    .share-option-btn:hover { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo-dark); }
+    .share-option-sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+    .modal-footer { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+    .toast-msg { position: fixed; bottom: 34px; left: 50%; transform: translate(-50%, 16px); background: var(--ink); color: #ffffff; padding: 11px 18px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; font-weight: 750; opacity: 0; pointer-events: none; z-index: 90; transition: opacity 0.18s ease, transform 0.2s ease; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28); max-width: calc(100vw - 32px); text-align: center; }
+    .toast-msg.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    .print-only-sheet { display: none; }
+
+    @media print {
+      @page { margin: 14mm; }
+      html, body { min-height: auto !important; height: auto !important; background: #ffffff !important; color: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .topbar, .lock-screen, #entryView, #dataView, .modal-overlay, .row-context-backdrop, .row-context-menu, .toast-msg { display: none !important; }
+      .print-only-sheet { display: block !important; padding: 0; color: #0f172a; background: #ffffff; }
+      .print-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 12px; border-bottom: 2px solid #0f172a; margin-bottom: 14px; }
+      .print-title { margin: 0; font-size: 20px; font-weight: 800; color: #0f172a; }
+      .print-meta { margin: 4px 0 0; font-size: 12px; color: #475569; }
+      .print-summary { display: flex; gap: 20px; font-size: 12.5px; font-weight: 700; color: #0f172a; }
+      .print-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .print-table th, .print-table td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: start; }
+      .print-table th { background: #f1f5f9 !important; font-weight: 800; color: #0f172a; }
+      .print-table td.num, .print-table th.num { text-align: end; }
+    }
+
+    @media (max-width: 720px) {
+      .topbar { padding: 10px 14px; }
+      .form-grid, .custom-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .nav-tab { padding: 7px 12px; font-size: 12.5px; }
+      .entry-wrap { padding: 16px 12px 72px; }
+      .entry-card-header, .entry-controls-bar, .entry-form { padding-left: 16px; padding-right: 16px; }
+      .data-page { padding: 8px 10px 36px; height: calc(100vh - 58px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="lockScreen" class="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="lock-card">
+      <div class="lock-top-row">
+        <span style="font-size: 12px; font-weight: 800; color: var(--indigo-dark);" data-i18n="appTitle">Work Ledger</span>
+        <div class="lang-switch" role="group" aria-label="Language / اللغة">
+          <button id="btnLockLangEn" class="lang-btn active" type="button" data-lang="en">EN</button>
+          <button id="btnLockLangAr" class="lang-btn" type="button" data-lang="ar">العربية</button>
+        </div>
+      </div>
+
+      <div class="lock-badge" id="lockBadgeIcon" aria-hidden="true">🔒</div>
+      <h2 id="lockTitle" class="lock-title">Set App Password</h2>
+      <p id="lockSubtitle" class="lock-sub">Create a password to protect your work records.</p>
+
+      <form id="setupAuthForm" class="lock-form" novalidate>
+        <div class="field">
+          <label for="setupPassInput" data-i18n="newPasswordLabel">New Password</label>
+          <input id="setupPassInput" type="password" autocomplete="new-password" placeholder="••••" />
+        </div>
+        <div class="field">
+          <label for="setupPassConfirmInput" data-i18n="confirmPasswordLabel">Confirm Password</label>
+          <input id="setupPassConfirmInput" type="password" autocomplete="new-password" placeholder="••••" />
+        </div>
+        <div id="setupAuthError" class="lock-error" role="alert"></div>
+        <button class="btn-primary" type="submit" style="width: 100%;" data-i18n="savePasswordBtn">Save &amp; Continue</button>
+      </form>
+
+      <form id="unlockAuthForm" class="lock-form" style="display: none;" novalidate>
+        <div class="field">
+          <label for="unlockPassInput" data-i18n="enterPasswordLabel">App Password</label>
+          <input id="unlockPassInput" type="password" autocomplete="current-password" placeholder="••••" />
+        </div>
+        <div id="unlockAuthError" class="lock-error" role="alert"></div>
+        <button class="btn-primary" type="submit" style="width: 100%;" data-i18n="unlockBtn">Unlock</button>
+      </form>
+
+      <form id="resetPassForm" class="lock-form" style="display: none;" novalidate>
+        <div class="field">
+          <label for="resetCurrentPassInput" data-i18n="currentPasswordLabel">Current Password</label>
+          <input id="resetCurrentPassInput" type="password" autocomplete="current-password" placeholder="••••" />
+        </div>
+        <div class="field">
+          <label for="resetNewPassInput" data-i18n="newPasswordLabel">New Password</label>
+          <input id="resetNewPassInput" type="password" autocomplete="new-password" placeholder="••••" />
+        </div>
+        <div class="field">
+          <label for="resetConfirmPassInput" data-i18n="confirmPasswordLabel">Confirm Password</label>
+          <input id="resetConfirmPassInput" type="password" autocomplete="new-password" placeholder="••••" />
+        </div>
+        <div id="resetPassError" class="lock-error" role="alert"></div>
+        <button class="btn-primary" type="submit" style="width: 100%;" data-i18n="savePasswordBtn">Save &amp; Continue</button>
+        <button id="btnCancelResetPass" class="btn-ghost" type="button" style="width: 100%;" data-i18n="cancelBtn">Cancel</button>
+      </form>
+
+      <div class="lock-footer-links" id="lockFooterLinks" style="display: none;">
+        <button id="btnOpenSecurityModalFromLock" class="link-btn" type="button" data-i18n="securitySettingsBtn">Password Settings</button>
+        <button id="btnResetPasswordConfirm" class="link-btn danger" type="button" data-i18n="resetPasswordBtn">Reset Password</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">⊞</div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Work Ledger</h1>
+          <div class="brand-sheet" id="headerSheetName">Main Sheet</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnLockApp" class="lock-pill-btn" type="button" title="Lock app">
+          <span>🔒</span>
+          <span data-i18n="lockBtn">Lock</span>
+        </button>
+
+        <div class="lang-switch" role="group" aria-label="Language / اللغة">
+          <button id="btnLangEn" class="lang-btn active" type="button" data-lang="en">EN</button>
+          <button id="btnLangAr" class="lang-btn" type="button" data-lang="ar">العربية</button>
+        </div>
+
+        <nav class="tab-bar" role="tablist" aria-label="Views">
+          <button id="tabEntryBtn" class="nav-tab active" type="button" role="tab" aria-selected="true" data-i18n="tabEntry">+ Data Entry</button>
+          <button id="tabDataBtn" class="nav-tab" type="button" role="tab" aria-selected="false">
+            <span data-i18n="tabData">Data</span>
+            <span class="count-pill tabular-nums" id="headerCountPill">0</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <section id="entryView" class="page-view entry-wrap" aria-label="+ Data Entry">
+    <div class="card">
+      <div class="entry-card-header">
+        <div>
+          <h2 data-i18n="entryHeading">Work Record Entry</h2>
+          <p data-i18n="entrySubtitle">Log work hours and details. Earned pay is calculated automatically from hours × hourly rate.</p>
+        </div>
+        <span class="active-sheet-chip" id="entryActiveSheetBadge">Main Sheet</span>
+      </div>
+
+      <div class="entry-controls-bar">
+        <div class="sheet-select-group">
+          <label class="sheet-select-label" for="entrySheetSelect" data-i18n="sheetLabel">Sheet</label>
+          <select id="entrySheetSelect" class="sheet-select"></select>
+        </div>
+
+        <div class="entry-toolbar-actions">
+          <button id="btnOpenNewSheet" class="mini-btn" type="button" data-i18n="newSheetBtn">+ New sheet</button>
+          <button id="btnRenameActiveSheet" class="mini-btn" type="button" data-i18n="renameSheetBtn">Rename sheet</button>
+          <button id="btnDeleteActiveSheet" class="mini-btn danger-outline" type="button" data-i18n="deleteSheetBtn">Delete sheet</button>
+          <button id="btnOpenRate" class="mini-btn" type="button" data-i18n="setRateBtn">Set hourly rate</button>
+          <button id="btnOpenColumns" class="mini-btn" type="button" data-i18n="editColumnsBtn">Edit columns</button>
+        </div>
+      </div>
+
+      <form id="entryForm" class="entry-form" novalidate>
+        <div class="form-grid">
+          <div class="field" id="wrap-date">
+            <label id="lbl-date" for="f-date">Date *</label>
+            <input id="f-date" type="date" />
+          </div>
+          <div class="field" id="wrap-place">
+            <label id="lbl-place" for="f-place">Place</label>
+            <input id="f-place" type="text" placeholder="" />
+          </div>
+          <div class="field full" id="wrap-workPlace">
+            <label id="lbl-workPlace" for="f-workPlace">Work location</label>
+            <input id="f-workPlace" type="text" placeholder="" />
+          </div>
+          <div class="field full" id="wrap-hours">
+            <label id="lbl-hours" for="f-hours">Hours *</label>
+            <div class="stepper">
+              <button id="btnMinusHours" class="step-btn" type="button" aria-label="Decrease hours">−</button>
+              <input id="f-hours" type="number" min="0" step="0.25" placeholder="0" class="tabular-nums" />
+              <button id="btnPlusHours" class="step-btn" type="button" aria-label="Increase hours">+</button>
+            </div>
+          </div>
+          <div class="field full" id="wrap-earned">
+            <div class="earned-box">
+              <div>
+                <div class="earned-label" id="lbl-earned">Earned</div>
+                <div class="earned-sub tabular-nums" id="earnedFormulaNote">0 hrs × $0.00/hr</div>
+              </div>
+              <div class="earned-value tabular-nums" id="liveEarnedDisplay">$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="customInputsContainer" class="custom-grid"></div>
+        <div id="entryStatusBanner" class="entry-status-banner" role="status" aria-live="polite"></div>
+
+        <div class="entry-actions">
+          <button id="btnClearForm" class="btn-ghost" type="button" data-i18n="clearBtn">Clear</button>
+          <button id="btnSaveRecord" class="btn-primary" type="button" data-i18n="saveRecordBtn">Save record</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="groups-card" aria-label="Records grouped by date">
+      <div class="groups-header">
+        <div>
+          <h3 data-i18n="groupsHeading">Records by Date</h3>
+          <p id="groupsSubtitle">Expand a date to inspect entries for the active sheet.</p>
+        </div>
+        <span class="row-badge tabular-nums" id="groupsTotalsBadge">0 hrs · $0.00</span>
+      </div>
+      <div id="dateGroupsContainer" class="groups-body"></div>
+    </div>
+
+    <div class="support-card" aria-label="Contact & Support">
+      <h3 class="support-title" data-i18n="contactSupportTitle">Contact &amp; Support:</h3>
+      <div class="support-links">
+        <a class="support-pill whatsapp" href="https://wa.me/966553548039" target="_blank" rel="noopener noreferrer">
+          <span>WhatsApp: +966553548039</span>
+        </a>
+        <a class="support-pill whatsapp" href="https://wa.me/252613628641" target="_blank" rel="noopener noreferrer">
+          <span>WhatsApp: +252613628641</span>
+        </a>
+        <a class="support-pill email" href="mailto:Kingarts@live.com">
+          <span>Email: Kingarts@live.com</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="dataView" class="page-view data-page" hidden aria-label="Data">
+    <div class="sheet-frame">
+      <div id="topSheetTabs" class="top-sheet-tabs-bar" role="tablist" aria-label="Sheets"></div>
+
+      <div class="data-toolbar">
+        <div class="data-toolbar-left">
+          <span class="sheet-pill" id="dataSheetBadge">Main Sheet</span>
+          <span class="row-badge tabular-nums" id="dataRowCounter">0 rows</span>
+          <span class="row-badge tabular-nums" id="dataSummaryBadge">0 hrs · $0.00</span>
+        </div>
+
+        <div class="data-toolbar-right">
+          <div class="zoom-cluster" role="group" aria-label="Spreadsheet zoom">
+            <button id="btnZoomOut" class="zoom-btn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+            <button id="btnZoomReset" class="zoom-btn zoom-level-btn tabular-nums" type="button" title="Reset zoom to 100%">100%</button>
+            <button id="btnZoomIn" class="zoom-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+          </div>
+
+          <button id="btnOpenPasteModal" class="grid-action-btn" type="button" data-i18n="pasteBtn">Paste</button>
+          <button id="btnShareData" class="grid-action-btn" type="button" data-i18n="shareBtn">Share</button>
+          <button id="btnExportCsvData" class="grid-action-btn" type="button" data-i18n="csvBtn">CSV</button>
+          <button id="btnPrintData" class="grid-action-btn" type="button" data-i18n="printBtn">Print</button>
+          <button id="btnAddBlankRow" class="grid-action-btn primary-sm" type="button" data-i18n="addRowBtn">Add row</button>
+        </div>
+      </div>
+
+      <div id="rowsViewport" class="rows-viewport">
+        <div id="zoomStage" class="zoom-stage">
+          <table class="rows-table" id="rowsTable">
+            <thead id="rowsHead"></thead>
+            <tbody id="rowsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="emptyRowsBox" class="empty-rows" hidden>
+        <h3 data-i18n="emptyRowsTitle">No rows in this sheet</h3>
+        <p data-i18n="emptyRowsSub">Add a row here, paste from a sheet/Excel, or log a work entry from + Data Entry.</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+          <button id="btnEmptyAddRow" class="btn-primary" type="button" data-i18n="addRowBtn">Add row</button>
+          <button id="btnEmptyPasteRow" class="btn-ghost" type="button" data-i18n="pasteBtn">Paste</button>
+          <button id="btnEmptyGoEntry" class="btn-ghost" type="button" data-i18n="tabEntry">+ Data Entry</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="pasteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="pasteModalTitle" data-i18n="pasteModalTitle">Paste from Sheet / Excel</h3>
+        <button id="closePasteModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="pasteForm" class="modal-body" novalidate>
+        <div class="field">
+          <label for="pasteDataTextarea" data-i18n="pasteModalLabel">Paste all copied rows &amp; columns here, then tap Import</label>
+          <textarea id="pasteDataTextarea" class="paste-textarea" placeholder=""></textarea>
+        </div>
+        <div id="pastePreviewNote" class="paste-preview-note"></div>
+        <div class="modal-footer">
+          <button id="cancelPasteModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button id="btnSubmitPasteModal" class="btn-primary" type="submit" data-i18n="importPastedBtn">Import all rows</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="tabContextBackdrop" class="row-context-backdrop"></div>
+  <div id="tabContextMenu" class="row-context-menu" role="menu" aria-label="Sheet tab actions">
+    <div class="context-menu-header" id="tabContextTitle">Sheet</div>
+    <button type="button" class="context-menu-item" data-tab-action="rename" role="menuitem">
+      <span class="context-menu-left"><span class="context-menu-icon">✎</span><span data-i18n="renameSheetBtn">Rename sheet</span></span>
+      <span class="context-menu-hint" data-i18n="ctxHintSheet">Sheet</span>
+    </button>
+    <div class="context-menu-divider"></div>
+    <button type="button" class="context-menu-item danger" data-tab-action="delete" role="menuitem">
+      <span class="context-menu-left"><span class="context-menu-icon">🗑</span><span data-i18n="deleteSheetBtn">Delete sheet</span></span>
+      <span class="context-menu-hint" data-i18n="ctxHintSheet">Sheet</span>
+    </button>
+  </div>
+
+  <div id="rowContextBackdrop" class="row-context-backdrop"></div>
+  <div id="rowContextMenu" class="row-context-menu" role="menu" aria-label="Row actions">
+    <div class="context-menu-header" id="contextMenuTitle">Row 1</div>
+    <button type="button" class="context-menu-item" data-row-action="edit" role="menuitem">
+      <span class="context-menu-left"><span class="context-menu-icon">✎</span><span data-i18n="ctxEdit">Edit</span></span>
+      <span class="context-menu-hint" data-i18n="ctxHintCell">Cell</span>
+    </button>
+    <button type="button" class="context-menu-item" data-row-action="copy" role="menuitem">
+      <span class="context-menu-left"><span class="context-menu-icon">⧉</span><span data-i18n="ctxCopy">Copy</span></span>
+      <span class="context-menu-hint" data-i18n="ctxHintRow">Row</span>
+    </button>
+    <button type="button" class="context-menu-item" data-row-action="paste" id="btnContextPaste" role="menuitem">
+      <span class="context-menu-left"><span class="context-menu-icon">📋</span><span data-i18n="ctxPaste">Paste</span></span>
+      <span class="context-menu-hint" id="contextPasteHint">Row</span>
+    </button>
+    <div class="context-menu-divider"></div>
+    <button type="button" class="context-menu-item danger" data-row-action="delete" role="menuitem">
+      <span class="context-menu-left"><span class="context-menu-icon">🗑</span><span data-i18n="ctxDelete">Delete</span></span>
+      <span class="context-menu-hint" data-i18n="ctxHintRow">Row</span>
+    </button>
+  </div>
+
+  <div id="printSheetView" class="print-only-sheet" aria-hidden="true"></div>
+
+  <div id="renameSheetModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="renameSheetModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="renameSheetModalTitle" data-i18n="renameSheetTitle">Rename sheet</h3>
+        <button id="closeRenameSheetModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="renameSheetForm" class="modal-body" novalidate>
+        <div class="field">
+          <label for="renameSheetInput" data-i18n="sheetNameLabel">Sheet name</label>
+          <input id="renameSheetInput" type="text" placeholder="" />
+        </div>
+        <div class="modal-footer">
+          <button id="cancelRenameSheetModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button class="btn-primary" type="submit" data-i18n="saveSecurityBtn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="deleteSheetModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteSheetModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="deleteSheetModalTitle" data-i18n="deleteSheetModalTitle">Delete sheet</h3>
+        <button id="closeDeleteSheetModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteSheetConfirmText" style="margin: 0; font-size: 14px; color: var(--ink-secondary); line-height: 1.5;"></p>
+        <div class="modal-footer">
+          <button id="cancelDeleteSheetModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button id="confirmDeleteSheetBtn" class="btn-danger" type="button" data-i18n="deleteSheetBtn">Delete sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="securityModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="securityModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="securityModalTitle" data-i18n="securitySettingsTitle">Password Settings</h3>
+        <button id="closeSecurityModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="securityForm" class="modal-body" novalidate style="display: grid; gap: 14px;">
+        <div class="field">
+          <label for="secNewPassInput" data-i18n="changePasswordLabel">Change Password (leave blank to keep current)</label>
+          <input id="secNewPassInput" type="password" autocomplete="new-password" placeholder="••••" />
+        </div>
+        <div class="field">
+          <label for="secConfirmPassInput" data-i18n="confirmPasswordLabel">Confirm Password</label>
+          <input id="secConfirmPassInput" type="password" autocomplete="new-password" placeholder="••••" />
+        </div>
+        <div id="secErrorBox" class="lock-error" role="alert"></div>
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button id="btnDisableAppLock" class="btn-ghost" type="button" style="color: var(--danger); border-color: #fecaca;" data-i18n="disableLockBtn">Turn off password</button>
+          <div style="display: flex; gap: 10px;">
+            <button id="cancelSecurityModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+            <button class="btn-primary" type="submit" data-i18n="saveSecurityBtn">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="shareModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="shareModalTitle" data-i18n="shareModalTitle">Share sheet</h3>
+        <button id="closeShareModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin: 0 0 12px; font-size: 13.5px; color: var(--muted);" data-i18n="shareModalDesc">
+          Share via your device share sheet (Bluetooth, Wi-Fi / Nearby Share / AirDrop, and installed apps), download the PDF report, or send via WhatsApp.
+        </p>
+        <div class="share-options-grid">
+          <button id="btnSharePdfFile" class="share-option-btn" type="button">
+            <div>
+              <span data-i18n="shareDeviceApps">Share via Device Apps (Bluetooth / Wi-Fi / Apps)</span>
+              <span class="share-option-sub" data-i18n="shareDeviceAppsSub">Opens native share sheet with PDF report &amp; saves a local .pdf copy</span>
+            </div>
+            <span data-i18n="shareBtn">Share</span>
+          </button>
+          <button id="btnDownloadPdfOnly" class="share-option-btn" type="button">
+            <div>
+              <span data-i18n="downloadPdf">Download PDF Report</span>
+              <span class="share-option-sub" data-i18n="downloadPdfSub">Saves .pdf file directly to your device</span>
+            </div>
+            <span>PDF</span>
+          </button>
+          <button id="btnShareWhatsApp" class="share-option-btn" type="button">
+            <div>
+              <span data-i18n="shareWhatsApp">Share via WhatsApp</span>
+              <span class="share-option-sub" data-i18n="shareWhatsAppSub">Opens WhatsApp with formatted sheet summary text</span>
+            </div>
+            <span>WhatsApp</span>
+          </button>
+          <button id="btnCopySummary" class="share-option-btn" type="button">
+            <div>
+              <span data-i18n="copySummary">Copy summary text</span>
+              <span class="share-option-sub" data-i18n="copySummarySub">Copies totals and rows to clipboard</span>
+            </div>
+            <span data-i18n="ctxCopy">Copy</span>
+          </button>
+          <button id="btnPrintFromShare" class="share-option-btn" type="button">
+            <div>
+              <span data-i18n="printSavePdf">Print / Save as PDF</span>
+              <span class="share-option-sub" data-i18n="printSavePdfSub">Opens print dialog for formatted sheet output</span>
+            </div>
+            <span data-i18n="printBtn">Print</span>
+          </button>
+        </div>
+        <div class="modal-footer">
+          <button id="doneShareModal" class="btn-ghost" type="button" data-i18n="closeBtn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sheetModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="sheetModalTitle" data-i18n="newSheetTitle">New sheet</h3>
+        <button id="closeSheetModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="sheetForm" class="modal-body" novalidate>
+        <div class="field">
+          <label for="newSheetName" data-i18n="sheetNameLabel">Sheet name</label>
+          <input id="newSheetName" type="text" placeholder="" />
+        </div>
+        <div class="modal-footer">
+          <button id="cancelSheetModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button class="btn-primary" type="submit" data-i18n="createSheetBtn">Create sheet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="rateModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rateModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="rateModalTitle" data-i18n="setRateTitle">Set hourly rate</h3>
+        <button id="closeRateModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="rateForm" class="modal-body" novalidate>
+        <div class="field">
+          <label for="rateInput" data-i18n="hourlyRateInputLabel">Hourly rate ($)</label>
+          <input id="rateInput" type="number" min="0" step="0.01" class="tabular-nums" />
+        </div>
+        <div class="modal-footer">
+          <button id="cancelRateModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button class="btn-primary" type="submit" data-i18n="saveRateBtn">Save rate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="columnsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="columnsModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="columnsModalTitle" data-i18n="editColumnsTitle">Edit columns</h3>
+        <button id="closeColumnsModal" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="columnsForm" class="modal-body" novalidate>
+        <div class="field">
+          <label data-i18n="standardColsLabel">Standard columns</label>
+          <div id="stdColsList" class="col-list"></div>
+        </div>
+        <div class="field" style="margin-top: 16px;">
+          <label data-i18n="customColsLabel">Custom columns</label>
+          <div id="customColsList" class="col-list"></div>
+          <button id="btnAddCustomCol" class="btn-ghost" type="button" style="margin-top: 8px; align-self: flex-start;" data-i18n="addColBtn">+ Add column</button>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelColumnsModal" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button class="btn-primary" type="submit" data-i18n="saveColsBtn">Save columns</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'work-ledger-v1';
+      const MIN_ZOOM = 0.6;
+      const MAX_ZOOM = 1.8;
+      const ZOOM_STEP = 0.1;
+      const LONG_PRESS_MS = 450;
+
+      const TRANSLATIONS = {
+        en: {
+          appTitle: 'Work Ledger', defaultSheetName: 'Main Sheet', tabEntry: '+ Data Entry', tabData: 'Data', lockBtn: 'Lock',
+          setupTitle: 'Set App Password', setupSubtitle: 'Create a password to protect your work records.',
+          unlockTitle: 'Unlock Work Ledger', unlockSubtitle: 'Enter your app password to unlock.',
+          resetFormTitle: 'Reset App Password', resetFormSubtitle: 'Enter your current password to set a new password.',
+          currentPasswordLabel: 'Current Password', newPasswordLabel: 'New Password', confirmPasswordLabel: 'Confirm Password',
+          changePasswordLabel: 'Change Password (leave blank to keep current)', enterPasswordLabel: 'App Password',
+          savePasswordBtn: 'Save & Continue', unlockBtn: 'Unlock', securitySettingsBtn: 'Password Settings',
+          securitySettingsTitle: 'Password Settings', resetPasswordBtn: 'Reset Password', disableLockBtn: 'Turn off password',
+          saveSecurityBtn: 'Save', passTooShortErr: 'Password must be at least 4 characters.', passMismatchErr: 'Passwords do not match.',
+          wrongPassErr: 'Incorrect password.', passwordSavedToast: 'Password saved', lockDisabledToast: 'Password lock turned off',
+          entryHeading: 'Work Record Entry', entrySubtitle: 'Log work hours and details. Earned pay is calculated automatically from hours × hourly rate.',
+          sheetLabel: 'Sheet', newSheetBtn: '+ New sheet', renameSheetBtn: 'Rename sheet', renameSheetTitle: 'Rename sheet',
+          sheetRenamedToast: 'Renamed to "{sheet}"', deleteSheetBtn: 'Delete sheet', deleteSheetModalTitle: 'Delete sheet',
+          deleteSheetConfirmMsg: 'Delete "{sheet}" and all {count} record(s) inside it? This cannot be undone.',
+          resetLastSheetConfirmMsg: '"{sheet}" is your only sheet. Clear all {count} record(s) inside it and reset it?',
+          sheetDeletedToast: 'Deleted "{sheet}"', sheetResetToast: 'Cleared all records in "{sheet}"', setRateBtn: 'Set hourly rate',
+          editColumnsBtn: 'Edit columns', hrsSuffix: 'hrs', perHrSuffix: '/hr', clearBtn: 'Clear', saveRecordBtn: 'Save record',
+          groupsHeading: 'Records by Date', groupsSubtitleEmpty: 'No entries logged yet in {sheet}.',
+          groupsSubtitleCount: '{count} record(s) across grouped dates in {sheet}.',
+          groupsEmptyNote: 'Saved records for {sheet} will appear grouped by date here.', entryWord: 'entry', entriesWord: 'entries',
+          placePrefix: 'Place: {val}', locationPrefix: 'Location: {val}', standardEntry: 'Standard entry', rowSingular: 'row', rowsPlural: 'rows',
+          pasteBtn: 'Paste', pasteModalTitle: 'Paste from Sheet / Excel', pasteModalLabel: 'Paste all copied rows & columns here, then tap Import',
+          pastePreviewCount: '{rows} row(s) detected, up to {cols} column(s) per row', pasteEmptyErr: 'Paste copied rows into the box first.',
+          importPastedBtn: 'Import all rows', pastedRowsToast: 'Pasted {count} row(s)', shareBtn: 'Share', csvBtn: 'CSV', printBtn: 'Print',
+          addRowBtn: 'Add row', emptyRowsTitle: 'No rows in this sheet', emptyRowsSub: 'Add a row here, paste from a sheet/Excel, or log a work entry from + Data Entry.',
+          ctxRowTitle: 'Row {row}', ctxEdit: 'Edit', ctxCopy: 'Copy', ctxPaste: 'Paste', ctxDelete: 'Delete',
+          ctxHintCell: 'Cell', ctxHintRow: 'Row', ctxHintSheet: 'Sheet', ctxCopiedRow: 'Copied row', ctxClipboard: 'Clipboard',
+          ctxHintEditCell: 'Long-press row for Edit, Copy, Paste, Delete', ctxHintCalculated: 'Calculated automatically',
+          shareModalTitle: 'Share sheet', shareModalDesc: 'Share via your device share sheet (Bluetooth, Wi-Fi / Nearby Share / AirDrop, and installed apps), download the PDF report, or send via WhatsApp.',
+          shareDeviceApps: 'Share via Device Apps (Bluetooth / Wi-Fi / Apps)', shareDeviceAppsSub: 'Opens native share sheet with PDF report & saves a local .pdf copy',
+          downloadPdf: 'Download PDF Report', downloadPdfSub: 'Saves .pdf file directly to your device', shareWhatsApp: 'Share via WhatsApp',
+          shareWhatsAppSub: 'Opens WhatsApp with formatted sheet summary text', copySummary: 'Copy summary text', copySummarySub: 'Copies totals and rows to clipboard',
+          printSavePdf: 'Print / Save as PDF', printSavePdfSub: 'Opens print dialog for formatted sheet output', closeBtn: 'Close',
+          newSheetTitle: 'New sheet', sheetNameLabel: 'Sheet name', sheetNamePlaceholder: 'e.g. Project 2', cancelBtn: 'Cancel',
+          createSheetBtn: 'Create sheet', setRateTitle: 'Set hourly rate', hourlyRateInputLabel: 'Hourly rate ($)', saveRateBtn: 'Save rate',
+          editColumnsTitle: 'Edit columns', standardColsLabel: 'Standard columns', customColsLabel: 'Custom columns', addColBtn: '+ Add column',
+          saveColsBtn: 'Save columns', removeColBtn: 'Remove', defaultCustomCol: 'Custom column', minOneColToast: 'At least one column must stay visible',
+          colsSavedToast: 'Columns saved', rateSavedToast: 'Hourly rate saved', sheetCreatedToast: 'Sheet created', formClearedToast: 'Form cleared',
+          needHoursToast: 'Enter hours greater than 0', needHoursBanner: 'Enter hours greater than 0 before saving.',
+          savedRecordMsg: 'Saved {hrs} hrs ({earned}) to {sheet}', saveErrorBanner: 'Could not save record. Please check your inputs.',
+          saveErrorToast: 'Error saving record', rowAddedToast: 'Row added', noEditableColsToast: 'No editable columns available',
+          rowCopiedToast: 'Row {row} copied', rowPastedToast: 'Copied row pasted', cellPastedToast: 'Pasted into cell',
+          copyFirstToast: 'Copy a row first or use Paste to paste from a sheet', rowDeletedToast: 'Row {row} deleted', csvExportedToast: 'CSV exported',
+          printFallbackToast: 'Use your browser menu to Print or Save as PDF', summaryCopiedToast: 'Summary copied to clipboard',
+          summaryCopyErrToast: 'Unable to copy summary', whatsappOpenedToast: 'Opened WhatsApp share', whatsappCopiedToast: 'Summary copied — paste into WhatsApp',
+          downloadedFileToast: 'Downloaded {file}', sharedFileToast: 'Shared {file}', savedFileToast: 'Saved {file}',
+          sharedSummarySavedToast: 'Shared summary & saved {file}', chooseShareToast: 'Downloaded {file} — choose a share option',
+          totalAmountLabel: 'TOTAL AMOUNT', totalHoursLabel: 'Total Hours', recordsCountLabel: 'Records', contactSupportTitle: 'Contact & Support:',
+          stdLabels: { date: 'Date', place: 'Place', workPlace: 'Work location', hours: 'Hours', rate: 'Hourly rate', earned: 'Earned' }
+        },
+        ar: {
+          appTitle: 'سجل العمل', defaultSheetName: 'الورقة الرئيسية', tabEntry: '+ إدخال بيانات', tabData: 'البيانات', lockBtn: 'قفل',
+          setupTitle: 'تعيين كلمة مرور التطبيق', setupSubtitle: 'أنشئ كلمة مرور لحماية سجلات العمل.',
+          unlockTitle: 'فتح سجل العمل', unlockSubtitle: 'أدخل كلمة مرور التطبيق للفتح.',
+          resetFormTitle: 'إعادة تعيين كلمة المرور', resetFormSubtitle: 'أدخل كلمة المرور الحالية لتعيين كلمة مرور جديدة.',
+          currentPasswordLabel: 'كلمة المرور الحالية', newPasswordLabel: 'كلمة مرور جديدة', confirmPasswordLabel: 'تأكيد كلمة المرور',
+          changePasswordLabel: 'تغيير كلمة المرور (اتركه فارغاً للإبقاء على الحالية)', enterPasswordLabel: 'كلمة مرور التطبيق',
+          savePasswordBtn: 'حفظ والمتابعة', unlockBtn: 'فتح', securitySettingsBtn: 'إعدادات كلمة المرور',
+          securitySettingsTitle: 'إعدادات كلمة المرور', resetPasswordBtn: 'إعادة تعيين كلمة المرور', disableLockBtn: 'إيقاف كلمة المرور',
+          saveSecurityBtn: 'حفظ', passTooShortErr: 'يجب أن تتكون كلمة المرور من 4 أحرف على الأقل.', passMismatchErr: 'كلمتا المرور غير متطابقتين.',
+          wrongPassErr: 'كلمة المرور غير صحيحة.', passwordSavedToast: 'تم حفظ كلمة المرور', lockDisabledToast: 'تم إيقاف قفل كلمة المرور',
+          entryHeading: 'إدخال سجل عمل', entrySubtitle: 'سجّل ساعات العمل والتفاصيل. يتم حساب المستحق تلقائياً من الساعات × سعر الساعة.',
+          sheetLabel: 'الورقة', newSheetBtn: '+ ورقة جديدة', renameSheetBtn: 'إعادة تسمية الورقة', renameSheetTitle: 'إعادة تسمية الورقة',
+          sheetRenamedToast: 'تمت إعادة التسمية إلى "{sheet}"', deleteSheetBtn: 'حذف الورقة', deleteSheetModalTitle: 'حذف الورقة',
+          deleteSheetConfirmMsg: 'هل تريد حذف "{sheet}" وجميع السجلات ({count}) بداخلها؟ لا يمكن التراجع عن هذا الإجراء.',
+          resetLastSheetConfirmMsg: '"{sheet}" هي الورقة الوحيدة لديك. هل تريد مسح جميع السجلات ({count}) وإعادة ضبطها؟',
+          sheetDeletedToast: 'تم حذف "{sheet}"', sheetResetToast: 'تم مسح جميع السجلات في "{sheet}"', setRateBtn: 'تحديد سعر الساعة',
+          editColumnsBtn: 'تعديل الأعمدة', hrsSuffix: 'ساعة', perHrSuffix: '/ساعة', clearBtn: 'مسح', saveRecordBtn: 'حفظ السجل',
+          groupsHeading: 'السجلات حسب التاريخ', groupsSubtitleEmpty: 'لا توجد إدخالات مسجلة بعد في {sheet}.',
+          groupsSubtitleCount: '{count} سجل ضمن التواريخ المجمّعة في {sheet}.',
+          groupsEmptyNote: 'ستظهر السجلات المحفوظة لـ {sheet} مجمّعة حسب التاريخ هنا.', entryWord: 'إدخال', entriesWord: 'إدخالات',
+          placePrefix: 'المكان: {val}', locationPrefix: 'موقع العمل: {val}', standardEntry: 'إدخال قياسي', rowSingular: 'صف', rowsPlural: 'صفوف',
+          pasteBtn: 'لصق', pasteModalTitle: 'لصق من جدول / إكسل', pasteModalLabel: 'الصق جميع الصفوف والأعمدة المنسوخة هنا ثم اضغط إدراج الكل',
+          pastePreviewCount: 'تم رصد {rows} صف، حتى {cols} عمود في الصف', pasteEmptyErr: 'الصق البيانات المنسوخة في المربع أولاً.',
+          importPastedBtn: 'إدراج جميع الصفوف', pastedRowsToast: 'تم لصق {count} صف', shareBtn: 'مشاركة', csvBtn: 'CSV', printBtn: 'طباعة',
+          addRowBtn: 'إضافة صف', emptyRowsTitle: 'لا توجد صفوف في هذه الورقة', emptyRowsSub: 'أضف صفاً هنا، أو الصق من جدول/إكسل، أو سجّل عملاً من تبويب + إدخال بيانات.',
+          ctxRowTitle: 'الصف {row}', ctxEdit: 'تعديل', ctxCopy: 'نسخ', ctxPaste: 'لصق', ctxDelete: 'حذف',
+          ctxHintCell: 'خلية', ctxHintRow: 'صف', ctxHintSheet: 'ورقة', ctxCopiedRow: 'صف منسوخ', ctxClipboard: 'الحافظة',
+          ctxHintEditCell: 'اضغط مطولاً على الصف للتعديل أو النسخ أو اللصق أو الحذف', ctxHintCalculated: 'محسوب تلقائياً',
+          shareModalTitle: 'مشاركة الورقة', shareModalDesc: 'شارك عبر قائمة المشاركة في جهازك (بلوتوث، Wi-Fi / المشاركة القريبة / AirDrop، والتطبيقات المثبتة)، أو حمّل تقرير PDF، أو أرسل عبر واتساب.',
+          shareDeviceApps: 'مشاركة عبر تطبيقات الجهاز (بلوتوث / Wi-Fi / التطبيقات)', shareDeviceAppsSub: 'يفتح مشاركة النظام مع ملف PDF ويحفظ نسخة محلية .pdf',
+          downloadPdf: 'تحميل تقرير PDF', downloadPdfSub: 'يحفظ ملف .pdf مباشرة على جهازك', shareWhatsApp: 'مشاركة عبر واتساب',
+          shareWhatsAppSub: 'يفتح واتساب مع نص ملخص منسق للورقة', copySummary: 'نسخ نص الملخص', copySummarySub: 'ينسخ الإجماليات والصفوف إلى الحافظة',
+          printSavePdf: 'طباعة / حفظ كـ PDF', printSavePdfSub: 'يفتح نافذة الطباعة لإخراج الورقة منسقة', closeBtn: 'إغلاق',
+          newSheetTitle: 'ورقة جديدة', sheetNameLabel: 'اسم الورقة', sheetNamePlaceholder: 'مثال: مشروع ٢', cancelBtn: 'إلغاء',
+          createSheetBtn: 'إنشاء ورقة', setRateTitle: 'تحديد سعر الساعة', hourlyRateInputLabel: 'سعر الساعة ($)', saveRateBtn: 'حفظ السعر',
+          editColumnsTitle: 'تعديل الأعمدة', standardColsLabel: 'الأعمدة الأساسية', customColsLabel: 'الأعمدة المخصصة', addColBtn: '+ إضافة عمود',
+          saveColsBtn: 'حفظ الأعمدة', removeColBtn: 'إزالة', defaultCustomCol: 'عمود مخصص', minOneColToast: 'يجب إبقاء عمود واحد على الأقل ظاهراً',
+          colsSavedToast: 'تم حفظ الأعمدة', rateSavedToast: 'تم حفظ سعر الساعة', sheetCreatedToast: 'تم إنشاء الورقة', formClearedToast: 'تم مسح النموذج',
+          needHoursToast: 'أدخل عدداً من الساعات أكبر من 0', needHoursBanner: 'يرجى إدخال ساعات أكبر من 0 قبل الحفظ.',
+          savedRecordMsg: 'تم حفظ {hrs} ساعة ({earned}) في {sheet}', saveErrorBanner: 'تعذر حفظ السجل. يرجى التحقق من المدخلات.',
+          saveErrorToast: 'خطأ في حفظ السجل', rowAddedToast: 'تمت إضافة صف', noEditableColsToast: 'لا توجد أعمدة قابلة للتعديل',
+          rowCopiedToast: 'تم نسخ الصف {row}', rowPastedToast: 'تم لصق الصف المنسوخ', cellPastedToast: 'تم اللصق في الخلية',
+          copyFirstToast: 'انسخ صفاً أولاً أو استخدم زر لصق للصق من جدول', rowDeletedToast: 'تم حذف الصف {row}', csvExportedToast: 'تم تصدير ملف CSV',
+          printFallbackToast: 'استخدم قائمة المتصفح للطباعة أو الحفظ كـ PDF', summaryCopiedToast: 'تم نسخ الملخص إلى الحافظة',
+          summaryCopyErrToast: 'تعذر نسخ الملخص', whatsappOpenedToast: 'تم فتح مشاركة واتساب', whatsappCopiedToast: 'تم نسخ الملخص — الصقه في واتساب',
+          downloadedFileToast: 'تم تحميل {file}', sharedFileToast: 'تمت مشاركة {file}', savedFileToast: 'تم حفظ {file}',
+          sharedSummarySavedToast: 'تمت مشاركة الملخص وحفظ {file}', chooseShareToast: 'تم تحميل {file} — اختر طريقة المشاركة',
+          totalAmountLabel: 'إجمالي المبلغ', totalHoursLabel: 'إجمالي الساعات', recordsCountLabel: 'السجلات', contactSupportTitle: 'التواصل والدعم:',
+          stdLabels: { date: 'التاريخ', place: 'المكان', workPlace: 'موقع العمل', hours: 'الساعات', rate: 'سعر الساعة', earned: 'المستحق' }
+        }
+      };
+
+      let memoryStore = null;
+      function round2(n) { const num = Number(n); return Number.isFinite(num) ? Math.round(num * 100) / 100 : 0; }
+      function readStore() { try { if (window.localStorage) { const raw = window.localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } } catch (_err) {} return memoryStore; }
+      function writeStore(payload) { memoryStore = payload; try { if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_err) {} }
+      function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+      function todayISO() { const d = new Date(); const off = d.getTimezoneOffset() * 60000; return new Date(d.getTime() - off).toISOString().slice(0, 10); }
+      function formatMoney(n) { const val = round2(n); return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function formatHours(n) { const val = round2(n); return Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/\.?0+$/, ''); }
+      function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+      function colLetter(idx) { let out = ''; let n = idx; while (n >= 0) { out = String.fromCharCode((n % 26) + 65) + out; n = Math.floor(n / 26) - 1; } return out; }
+      function defaultLabels(lang = 'en') { const dict = TRANSLATIONS[lang] || TRANSLATIONS.en; return { ...dict.stdLabels }; }
+
+      function makeSheet(name, rate = 0, lang = 'en') {
+        const defaultName = (TRANSLATIONS[lang] || TRANSLATIONS.en).defaultSheetName;
+        return { id: uid(), name: name || defaultName, defaultRate: round2(rate || 0), labels: defaultLabels(lang), hiddenColumns: [], customColumns: [], records: [] };
+      }
+
+      function makeInitialAuth() { return { enabled: true, passwordHash: null, salt: null }; }
+
+      function makeInitialState() {
+        const main = makeSheet(TRANSLATIONS.en.defaultSheetName, 0, 'en');
+        return { lang: 'en', activeView: 'entry', activeSheetId: main.id, zoom: 1, auth: makeInitialAuth(), sheets: [main] };
+      }
+
+      function clampZoom(z) { const num = Number(z); if (!Number.isFinite(num)) return 1; return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(num * 10) / 10)); }
+
+      function normalizeState(raw) {
+        if (!raw || !Array.isArray(raw.sheets) || raw.sheets.length === 0) return makeInitialState();
+        const lang = raw.lang === 'ar' ? 'ar' : 'en';
+        const baseLabels = defaultLabels(lang);
+        const sheets = raw.sheets.map((s, idx) => ({
+          id: String(s.id || ('sheet_' + idx)),
+          name: String(s.name || (idx === 0 ? (TRANSLATIONS[lang] || TRANSLATIONS.en).defaultSheetName : ('Sheet ' + (idx + 1)))),
+          defaultRate: Number.isFinite(Number(s.defaultRate)) ? round2(s.defaultRate) : 0,
+          labels: { ...baseLabels, ...(s.labels && typeof s.labels === 'object' ? s.labels : {}) },
+          hiddenColumns: Array.isArray(s.hiddenColumns) ? s.hiddenColumns.map(String) : [],
+          customColumns: Array.isArray(s.customColumns) ? s.customColumns.filter((c) => c && c.id).map((c) => ({ id: String(c.id), label: String(c.label || (TRANSLATIONS[lang] || TRANSLATIONS.en).defaultCustomCol) })) : [],
+          records: Array.isArray(s.records) ? s.records.map((r, rIdx) => ({
+            id: String(r.id || uid()),
+            date: String(r.date || todayISO()),
+            place: String(r.place || ''),
+            workPlace: String(r.workPlace || ''),
+            hours: Number.isFinite(Number(r.hours)) ? round2(r.hours) : 0,
+            rate: Number.isFinite(Number(r.rate)) ? round2(r.rate) : 0,
+            earned: r.earned !== undefined && r.earned !== null && Number.isFinite(Number(r.earned)) ? round2(r.earned) : undefined,
+            custom: r.custom && typeof r.custom === 'object' ? { ...r.custom } : {},
+            createdAt: Number.isFinite(Number(r.createdAt)) ? Number(r.createdAt) : (Date.now() + rIdx)
+          })) : []
+        }));
+        const activeSheetId = sheets.some((s) => s.id === raw.activeSheetId) ? raw.activeSheetId : sheets[0].id;
+        const activeView = raw.activeView === 'data' ? 'data' : 'entry';
+        const zoom = clampZoom(raw.zoom ?? 1);
+        const rawAuth = raw.auth && typeof raw.auth === 'object' ? raw.auth : {};
+        const auth = { enabled: rawAuth.enabled !== undefined ? Boolean(rawAuth.enabled) : true, passwordHash: typeof rawAuth.passwordHash === 'string' ? rawAuth.passwordHash : null, salt: typeof rawAuth.salt === 'string' ? rawAuth.salt : null };
+        return { lang, activeView, activeSheetId, zoom, auth, sheets };
+      }
+
+      let state = normalizeState(readStore());
+      writeStore(state);
+
+      let isUnlocked = !state.auth.enabled || !state.auth.passwordHash;
+      let isResetMode = false;
+      let pendingDeleteSheetId = null;
+      let pendingRenameSheetId = null;
+
+      function t(key, vars = {}) {
+        const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+        let str = dict[key] !== undefined ? dict[key] : (TRANSLATIONS.en[key] ?? key);
+        if (typeof str === 'string') {
+          for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
+        }
+        return str;
+      }
+
+      function bytesToB64(bytes) { let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+      function b64ToBytes(b64) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+
+      async function hashPassword(password, saltB64) {
+        const saltBytes = saltB64 ? b64ToBytes(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+        const usedSaltB64 = saltB64 || bytesToB64(saltBytes);
+        const enc = new TextEncoder();
+        const combined = new Uint8Array(saltBytes.length + enc.encode(password).length);
+        combined.set(saltBytes, 0);
+        combined.set(enc.encode(password), saltBytes.length);
+        if (window.crypto && window.crypto.subtle) {
+          const digest = await window.crypto.subtle.digest('SHA-256', combined);
+          return { hash: bytesToB64(new Uint8Array(digest)), salt: usedSaltB64 };
+        }
+        let h = 2166136261;
+        for (let i = 0; i < combined.length; i++) { h ^= combined[i]; h = Math.imul(h, 16777619); }
+        return { hash: (h >>> 0).toString(16), salt: usedSaltB64 };
+      }
+
+      async function verifyPassword(password) {
+        if (!state.auth.passwordHash || !state.auth.salt) return false;
+        const computed = await hashPassword(password, state.auth.salt);
+        return computed.hash === state.auth.passwordHash;
+      }
+
+      let selectedCell = { r: 0, c: 0 };
+      let editingKey = null;
+      let toastTimer = null;
+      let statusTimer = null;
+      const expandedDates = new Set();
+      let copiedRecord = null;
+      let contextTarget = null;
+      let tabContextTarget = null;
+      let pressTimer = null;
+      let pressStartPos = null;
+      let pressRowEl = null;
+      let tabPressTimer = null;
+      let tabPressStartPos = null;
+      let tabPressChipEl = null;
+      let suppressNextClick = false;
+
+      function el(id) { return document.getElementById(id); }
+      function showToast(text) { const node = el('toast'); if (!node) return; node.textContent = text; node.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('visible'), 2400); }
+      function setEntryStatus(text) { const banner = el('entryStatusBanner'); if (!banner) return; banner.textContent = text; banner.classList.add('visible'); clearTimeout(statusTimer); statusTimer = setTimeout(() => banner.classList.remove('visible'), 3400); }
+      function persist() { writeStore(state); }
+      function activeSheet() { return state.sheets.find((s) => s.id === state.activeSheetId) || state.sheets[0]; }
+      function clearLockError(id) { const box = el(id); if (box) { box.textContent = ''; box.classList.remove('visible'); } }
+      function showLockError(id, msg) { const box = el(id); if (box) { box.textContent = msg; box.classList.add('visible'); } }
+
+      function updateLockScreenUI() {
+        const screen = el('lockScreen');
+        if (!screen) return;
+        const needsAuth = Boolean(state.auth.enabled) && !isUnlocked;
+        screen.classList.toggle('open', needsAuth);
+        if (!needsAuth) return;
+        const hasPassword = Boolean(state.auth.passwordHash);
+        const setupForm = el('setupAuthForm');
+        const unlockForm = el('unlockAuthForm');
+        const resetForm = el('resetPassForm');
+        const footerLinks = el('lockFooterLinks');
+        if (!hasPassword) {
+          isResetMode = false;
+          el('lockBadgeIcon').textContent = '🔐';
+          el('lockTitle').textContent = t('setupTitle');
+          el('lockSubtitle').textContent = t('setupSubtitle');
+          setupForm.style.display = 'grid'; unlockForm.style.display = 'none'; resetForm.style.display = 'none'; footerLinks.style.display = 'none';
+        } else if (isResetMode) {
+          el('lockBadgeIcon').textContent = '🔑';
+          el('lockTitle').textContent = t('resetFormTitle');
+          el('lockSubtitle').textContent = t('resetFormSubtitle');
+          setupForm.style.display = 'none'; unlockForm.style.display = 'none'; resetForm.style.display = 'grid'; footerLinks.style.display = 'none';
+        } else {
+          el('lockBadgeIcon').textContent = '🔒';
+          el('lockTitle').textContent = t('unlockTitle');
+          el('lockSubtitle').textContent = t('unlockSubtitle');
+          setupForm.style.display = 'none'; unlockForm.style.display = 'grid'; resetForm.style.display = 'none'; footerLinks.style.display = 'flex';
+        }
+      }
+
+      async function completeUnlock() {
+        isUnlocked = true; isResetMode = false;
+        clearLockError('unlockAuthError'); clearLockError('setupAuthError'); clearLockError('resetPassError');
+        el('unlockPassInput').value = ''; el('setupPassInput').value = ''; el('setupPassConfirmInput').value = '';
+        el('resetCurrentPassInput').value = ''; el('resetNewPassInput').value = ''; el('resetConfirmPassInput').value = '';
+        updateLockScreenUI(); render();
+      }
+
+      function applyLanguageDirection() {
+        const isAr = state.lang === 'ar';
+        document.documentElement.lang = isAr ? 'ar' : 'en';
+        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+        document.title = t('appTitle');
+        document.querySelectorAll('.lang-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.lang === state.lang));
+        document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
+        const sheetInput = el('newSheetName'); if (sheetInput) sheetInput.placeholder = t('sheetNamePlaceholder');
+        const renameInput = el('renameSheetInput'); if (renameInput) renameInput.placeholder = t('sheetNamePlaceholder');
+        updateLockScreenUI();
+      }
+
+      function setLanguage(nextLang) {
+        const normalized = nextLang === 'ar' ? 'ar' : 'en';
+        const prevLang = state.lang;
+        if (prevLang === normalized) return;
+        const prevDefaults = defaultLabels(prevLang);
+        const nextDefaults = defaultLabels(normalized);
+        state.sheets.forEach((s) => {
+          if (s.name === TRANSLATIONS[prevLang].defaultSheetName) s.name = TRANSLATIONS[normalized].defaultSheetName;
+          const updatedLabels = { ...s.labels };
+          for (const key of Object.keys(nextDefaults)) {
+            if (!updatedLabels[key] || updatedLabels[key] === prevDefaults[key]) updatedLabels[key] = nextDefaults[key];
+          }
+          s.labels = updatedLabels;
+        });
+        state.lang = normalized;
+        persist(); applyLanguageDirection(); syncEntryFormFields(false, true); render();
+      }
+
+      function isColVisible(sheet, key) { return !(sheet.hiddenColumns || []).includes(key); }
+      function getOrderedRecords(sheet) { return [...(sheet.records || [])].sort((a, b) => (Number(a.createdAt || 0) - Number(b.createdAt || 0))); }
+      function getRecordRate(rec, sheet) {
+        const explicitRate = Number(rec?.rate);
+        if (Number.isFinite(explicitRate) && explicitRate > 0) return round2(explicitRate);
+        if (Number.isFinite(explicitRate) && explicitRate === 0 && rec?.hasExplicitZeroRate) return 0;
+        const sheetRate = Number(sheet?.defaultRate);
+        return Number.isFinite(sheetRate) && sheetRate >= 0 ? round2(sheetRate) : 0;
+      }
+      function getRecordEarned(rec, sheet) {
+        if (rec && rec.earned !== undefined && rec.earned !== null && rec.earned !== '' && Number.isFinite(Number(rec.earned))) return round2(rec.earned);
+        const hours = Math.max(0, round2(rec?.hours || 0));
+        const rate = Math.max(0, round2(getRecordRate(rec, sheet)));
+        return round2(hours * rate);
+      }
+      function summarizeRecords(sheet, rows) {
+        const list = Array.isArray(rows) ? rows : getOrderedRecords(sheet);
+        let totalHours = 0, totalAmount = 0;
+        for (const rec of list) {
+          totalHours = round2(totalHours + Math.max(0, round2(rec?.hours || 0)));
+          totalAmount = round2(totalAmount + Math.max(0, getRecordEarned(rec, sheet)));
+        }
+        return { count: list.length, totalHours, totalAmount };
+      }
+
+      function getSpreadsheetCols(sheet) {
+        const cols = [], l = sheet.labels;
+        if (isColVisible(sheet, 'date')) cols.push({ key: 'date', label: l.date, kind: 'date' });
+        if (isColVisible(sheet, 'place')) cols.push({ key: 'place', label: l.place, kind: 'text' });
+        if (isColVisible(sheet, 'workPlace')) cols.push({ key: 'workPlace', label: l.workPlace, kind: 'text' });
+        if (isColVisible(sheet, 'hours')) cols.push({ key: 'hours', label: l.hours, kind: 'number' });
+        if (isColVisible(sheet, 'rate')) cols.push({ key: 'rate', label: l.rate, kind: 'rate' });
+        if (isColVisible(sheet, 'earned')) cols.push({ key: 'earned', label: l.earned, kind: 'earned' });
+        for (const c of (sheet.customColumns || [])) cols.push({ key: 'custom:' + c.id, customId: c.id, label: c.label, kind: 'text' });
+        return cols;
+      }
+
+      function applyZoom() {
+        const stage = el('zoomStage'), z = clampZoom(state.zoom);
+        state.zoom = z;
+        if (stage) { stage.style.transform = `scale(${z})`; stage.style.width = `${(100 / z).toFixed(4)}%`; }
+        const resetBtn = el('btnZoomReset'); if (resetBtn) resetBtn.textContent = `${Math.round(z * 100)}%`;
+      }
+      function setZoom(nextZoom) { state.zoom = clampZoom(nextZoom); persist(); applyZoom(); }
+      function setView(viewName) { closeRowContextMenu(); closeTabContextMenu(); state.activeView = viewName === 'data' ? 'data' : 'entry'; editingKey = null; persist(); render(); }
+
+      function updateEarnedPreview() {
+        const sheet = activeSheet(), hoursInput = el('f-hours');
+        const hours = Math.max(0, round2(hoursInput ? hoursInput.value : 0));
+        const rate = Math.max(0, round2(sheet.defaultRate || 0));
+        const display = el('liveEarnedDisplay'), note = el('earnedFormulaNote');
+        if (display) display.textContent = formatMoney(hours * rate);
+        if (note) note.textContent = `${formatHours(hours)} ${t('hrsSuffix')} × ${formatMoney(rate)}${t('perHrSuffix')}`;
+      }
+
+      function syncEntryFormFields(resetInputs, keepDate = true) {
+        const sheet = activeSheet(), l = sheet.labels, select = el('entrySheetSelect');
+        if (select) select.innerHTML = state.sheets.map((s) => `<option value="${escapeHtml(s.id)}" ${s.id === sheet.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+        const badge = el('entryActiveSheetBadge'); if (badge) badge.textContent = sheet.name;
+        el('lbl-date').textContent = l.date + ' *'; el('lbl-place').textContent = l.place; el('lbl-workPlace').textContent = l.workPlace;
+        el('lbl-hours').textContent = l.hours + ' *'; el('lbl-earned').textContent = l.earned;
+        el('wrap-date').hidden = !isColVisible(sheet, 'date'); el('wrap-place').hidden = !isColVisible(sheet, 'place');
+        el('wrap-workPlace').hidden = !isColVisible(sheet, 'workPlace'); el('wrap-hours').hidden = !isColVisible(sheet, 'hours');
+        el('wrap-earned').hidden = !isColVisible(sheet, 'earned');
+        const dateEl = el('f-date'); if (!dateEl.value) dateEl.value = todayISO();
+        const customContainer = el('customInputsContainer'), existingValues = {};
+        customContainer.querySelectorAll('[data-entry-custom]').forEach((inp) => { existingValues[inp.dataset.entryCustom] = inp.value; });
+        customContainer.innerHTML = (sheet.customColumns || []).map((col) => {
+          const val = resetInputs ? '' : (existingValues[col.id] ?? '');
+          return `<div class="field"><label for="entry_cust_${escapeHtml(col.id)}">${escapeHtml(col.label)}</label><input id="entry_cust_${escapeHtml(col.id)}" data-entry-custom="${escapeHtml(col.id)}" type="text" placeholder="${escapeHtml(col.label)}" value="${escapeHtml(val)}" /></div>`;
+        }).join('');
+        if (resetInputs) {
+          const nextDate = keepDate && dateEl.value ? dateEl.value : todayISO();
+          dateEl.value = nextDate; el('f-place').value = ''; el('f-workPlace').value = ''; el('f-hours').value = '';
+        }
+        updateEarnedPreview();
+      }
+
+      function parseDelimitedText(rawText) {
+        const text = String(rawText ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+        if (!text) return [];
+        const rawLines = text.split('\n').filter((line) => line.trim().length > 0);
+        const hasTabs = text.includes('\t');
+        return rawLines.map((line) => {
+          if (hasTabs) return line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+          const cells = []; let cur = ''; let inQuotes = false;
+          const sep = line.includes(',') ? ',' : (line.includes(';') ? ';' : null);
+          if (!sep) return [line.trim()];
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; } else inQuotes = !inQuotes; }
+            else if (ch === sep && !inQuotes) { cells.push(cur.trim()); cur = ''; }
+            else cur += ch;
+          }
+          cells.push(cur.trim());
+          return cells;
+        });
+      }
+
+      function normalizeDateInput(val) {
+        const s = String(val || '').trim();
+        if (!s) return todayISO();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (slashMatch) {
+          const a = Number(slashMatch[1]), b = Number(slashMatch[2]), yyyy = slashMatch[3];
+          return `${yyyy}-${String(a > 12 ? b : a).padStart(2, '0')}-${String(a > 12 ? a : b).padStart(2, '0')}`;
+        }
+        return s;
+      }
+
+      function parseNumericCell(val) { const cleaned = String(val ?? '').replace(/[^0-9.\-]/g, '').trim(); const n = Number(cleaned); return Number.isFinite(n) && n >= 0 ? round2(n) : 0; }
+
+      function buildRecordFromCells(cells, sheet, cols, baseTimeOffset = 0, isFourColSheetExport = false) {
+        const rec = { id: uid(), date: todayISO(), place: '', workPlace: '', hours: 0, rate: Math.max(0, round2(sheet.defaultRate || 0)), custom: {}, createdAt: Date.now() + baseTimeOffset };
+        let explicitEarned = null, explicitRate = null;
+        if (isFourColSheetExport) {
+          rec.date = normalizeDateInput(cells[0]); rec.place = String(cells[1] || '').trim(); rec.hours = parseNumericCell(cells[2]); explicitEarned = parseNumericCell(cells[3]);
+        } else {
+          cells.forEach((cellVal, idx) => {
+            const col = cols[idx]; if (!col) return;
+            if (col.key === 'date') rec.date = normalizeDateInput(cellVal);
+            else if (col.key === 'place') rec.place = String(cellVal || '').trim();
+            else if (col.key === 'workPlace') rec.workPlace = String(cellVal || '').trim();
+            else if (col.key === 'hours') rec.hours = parseNumericCell(cellVal);
+            else if (col.key === 'rate') { const rNum = parseNumericCell(cellVal); explicitRate = rNum; rec.rate = rNum; rec.hasExplicitZeroRate = rNum === 0; }
+            else if (col.key === 'earned') explicitEarned = parseNumericCell(cellVal);
+            else if (col.customId) rec.custom[col.customId] = String(cellVal || '').trim();
+          });
+        }
+        if (explicitEarned !== null && explicitEarned > 0) {
+          rec.earned = round2(explicitEarned);
+          if (explicitRate === null && rec.rate === 0 && rec.hours > 0) rec.rate = round2(explicitEarned / rec.hours);
+        } else rec.earned = round2(rec.hours * getRecordRate(rec, sheet));
+        return rec;
+      }
+
+      function importDelimitedRows(rawText, startColIdx = 0) {
+        const matrix = parseDelimitedText(rawText); if (!matrix.length) return 0;
+        const sheet = activeSheet(), cols = getSpreadsheetCols(sheet);
+        const maxRowLen = matrix.reduce((m, r) => Math.max(m, r.length), 0);
+        const hasDateAndPlace = cols.some((c) => c.key === 'date') && cols.some((c) => c.key === 'place') && cols.some((c) => c.key === 'hours') && cols.some((c) => c.key === 'earned');
+        const isFourColSheetExport = startColIdx === 0 && maxRowLen === 4 && hasDateAndPlace;
+        const startOffset = isFourColSheetExport ? 0 : Math.max(0, Math.min(startColIdx, Math.max(0, cols.length - 1)));
+        let added = 0;
+        matrix.forEach((rowCells, rowIdx) => {
+          const aligned = isFourColSheetExport ? rowCells : Array(startOffset).fill('').concat(rowCells);
+          const rec = buildRecordFromCells(aligned, sheet, cols, rowIdx, isFourColSheetExport);
+          sheet.records.push(rec); expandedDates.add(`${sheet.id}::${rec.date}`); added++;
+        });
+        if (added > 0) { const ordered = getOrderedRecords(sheet); selectedCell = { r: Math.max(0, ordered.length - added), c: startOffset }; editingKey = null; persist(); render(); }
+        return added;
+      }
+
+      function updatePastePreview() {
+        const raw = el('pasteDataTextarea').value, matrix = parseDelimitedText(raw), note = el('pastePreviewNote');
+        if (!matrix.length) { note.textContent = ''; return; }
+        note.textContent = t('pastePreviewCount', { rows: matrix.length, cols: matrix.reduce((m, r) => Math.max(m, r.length), 0) });
+      }
+      async function tryReadClipboardIntoModal() {
+        try { if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') { const clip = await navigator.clipboard.readText(); if (clip && clip.trim()) { el('pasteDataTextarea').value = clip; updatePastePreview(); return true; } } } catch (_err) {}
+        return false;
+      }
+      function openPasteModal() { el('pasteDataTextarea').value = ''; el('pastePreviewNote').textContent = ''; el('pasteModal').classList.add('open'); setTimeout(() => { const ta = el('pasteDataTextarea'); if (ta) ta.focus(); }, 20); }
+      function closePasteModal() { el('pasteModal').classList.remove('open'); }
+
+      el('btnOpenPasteModal').addEventListener('click', openPasteModal);
+      el('btnEmptyPasteRow').addEventListener('click', openPasteModal);
+      el('closePasteModal').addEventListener('click', closePasteModal);
+      el('cancelPasteModal').addEventListener('click', closePasteModal);
+      el('pasteModal').addEventListener('click', (e) => { if (e.target === el('pasteModal')) closePasteModal(); });
+      el('pasteDataTextarea').addEventListener('input', updatePastePreview);
+      el('pasteDataTextarea').addEventListener('paste', (e) => {
+        const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+        if (text && text.trim()) { e.preventDefault(); el('pasteDataTextarea').value = text; updatePastePreview(); } else setTimeout(updatePastePreview, 0);
+      });
+      el('pasteForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let raw = el('pasteDataTextarea').value;
+        if (!raw.trim()) { await tryReadClipboardIntoModal(); raw = el('pasteDataTextarea').value; }
+        const added = importDelimitedRows(raw, selectedCell.c || 0);
+        if (!added) { showToast(t('pasteEmptyErr')); el('pasteDataTextarea').focus(); return; }
+        closePasteModal(); showToast(t('pastedRowsToast', { count: added }));
+      });
+
+      function openRenameSheetModal(sheetId) {
+        const target = state.sheets.find((s) => s.id === sheetId) || activeSheet(); if (!target) return;
+        pendingRenameSheetId = target.id; el('renameSheetInput').value = target.name; el('renameSheetModal').classList.add('open');
+        setTimeout(() => { const inp = el('renameSheetInput'); inp.focus(); inp.select(); }, 20);
+      }
+      function closeRenameSheetModal() { pendingRenameSheetId = null; el('renameSheetModal').classList.remove('open'); }
+      el('btnRenameActiveSheet').addEventListener('click', () => openRenameSheetModal(activeSheet().id));
+      el('closeRenameSheetModal').addEventListener('click', closeRenameSheetModal);
+      el('cancelRenameSheetModal').addEventListener('click', closeRenameSheetModal);
+      el('renameSheetModal').addEventListener('click', (e) => { if (e.target === el('renameSheetModal')) closeRenameSheetModal(); });
+      el('renameSheetForm').addEventListener('submit', (e) => {
+        e.preventDefault(); if (!pendingRenameSheetId) return;
+        const nextName = el('renameSheetInput').value.trim(); if (!nextName) return;
+        const target = state.sheets.find((s) => s.id === pendingRenameSheetId);
+        if (target) { target.name = nextName; persist(); syncEntryFormFields(false, true); render(); showToast(t('sheetRenamedToast', { sheet: nextName })); }
+        closeRenameSheetModal();
+      });
+
+      function openDeleteSheetModal(sheetId) {
+        const target = state.sheets.find((s) => s.id === sheetId) || activeSheet(); if (!target) return;
+        pendingDeleteSheetId = target.id; const count = (target.records || []).length; const isOnlySheet = state.sheets.length <= 1;
+        el('deleteSheetConfirmText').textContent = isOnlySheet ? t('resetLastSheetConfirmMsg', { sheet: target.name, count }) : t('deleteSheetConfirmMsg', { sheet: target.name, count });
+        el('deleteSheetModal').classList.add('open');
+      }
+      function closeDeleteSheetModal() { pendingDeleteSheetId = null; el('deleteSheetModal').classList.remove('open'); }
+      function executeDeleteSheet() {
+        if (!pendingDeleteSheetId) return;
+        const target = state.sheets.find((s) => s.id === pendingDeleteSheetId); if (!target) { closeDeleteSheetModal(); return; }
+        const deletedName = target.name;
+        if (state.sheets.length <= 1) {
+          target.records = []; target.hiddenColumns = []; target.customColumns = []; selectedCell = { r: 0, c: 0 }; editingKey = null;
+          persist(); closeDeleteSheetModal(); syncEntryFormFields(true, true); render(); showToast(t('sheetResetToast', { sheet: deletedName })); return;
+        }
+        state.sheets = state.sheets.filter((s) => s.id !== target.id);
+        if (state.activeSheetId === target.id) state.activeSheetId = state.sheets[0].id;
+        selectedCell = { r: 0, c: 0 }; editingKey = null;
+        persist(); closeDeleteSheetModal(); syncEntryFormFields(false, true); render(); showToast(t('sheetDeletedToast', { sheet: deletedName }));
+      }
+      el('btnDeleteActiveSheet').addEventListener('click', () => openDeleteSheetModal(activeSheet().id));
+      el('closeDeleteSheetModal').addEventListener('click', closeDeleteSheetModal);
+      el('cancelDeleteSheetModal').addEventListener('click', closeDeleteSheetModal);
+      el('confirmDeleteSheetBtn').addEventListener('click', executeDeleteSheet);
+      el('deleteSheetModal').addEventListener('click', (e) => { if (e.target === el('deleteSheetModal')) closeDeleteSheetModal(); });
+
+      function cancelTabPressTimer() { if (tabPressTimer) { clearTimeout(tabPressTimer); tabPressTimer = null; } if (tabPressChipEl) { tabPressChipEl.classList.remove('tab-pressing'); tabPressChipEl = null; } tabPressStartPos = null; }
+      function openTabContextMenu({ sheetId, clientX, clientY }) {
+        const sheet = state.sheets.find((s) => s.id === sheetId); if (!sheet) return;
+        tabContextTarget = { sheetId }; renderDataView(); el('tabContextTitle').textContent = sheet.name;
+        const menu = el('tabContextMenu'), backdrop = el('tabContextBackdrop');
+        backdrop.classList.add('open'); menu.classList.add('open');
+        const rect = menu.getBoundingClientRect(), pad = 12;
+        let x = Number.isFinite(clientX) ? clientX : window.innerWidth / 2 - rect.width / 2;
+        let y = Number.isFinite(clientY) ? clientY : 120;
+        if (x + rect.width > window.innerWidth - pad) x = window.innerWidth - rect.width - pad;
+        if (x < pad) x = pad;
+        if (y + rect.height > window.innerHeight - pad) y = Math.max(pad, y - rect.height);
+        if (y < pad) y = pad;
+        menu.style.left = `${Math.round(x)}px`; menu.style.top = `${Math.round(y)}px`;
+      }
+      function closeTabContextMenu() { const hadTarget = Boolean(tabContextTarget); tabContextTarget = null; el('tabContextBackdrop').classList.remove('open'); el('tabContextMenu').classList.remove('open'); if (hadTarget && state.activeView === 'data') renderDataView(); }
+      el('tabContextBackdrop').addEventListener('click', closeTabContextMenu);
+      el('tabContextMenu').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-tab-action]'); if (!btn || !tabContextTarget) return;
+        const action = btn.dataset.tabAction, targetId = tabContextTarget.sheetId; closeTabContextMenu();
+        if (action === 'rename') openRenameSheetModal(targetId); else if (action === 'delete') openDeleteSheetModal(targetId);
+      });
+
+      function renderDateGroups(sheet) {
+        const container = el('dateGroupsContainer'); if (!container) return;
+        const rows = getOrderedRecords(sheet);
+        const { totalHours, totalAmount: totalEarned } = summarizeRecords(sheet, rows);
+        el('groupsTotalsBadge').textContent = `${formatHours(totalHours)} ${t('hrsSuffix')} · ${formatMoney(totalEarned)}`;
+        el('groupsSubtitle').textContent = rows.length ? t('groupsSubtitleCount', { count: rows.length, sheet: sheet.name }) : t('groupsSubtitleEmpty', { sheet: sheet.name });
+        if (rows.length === 0) { container.innerHTML = `<div style="padding: 18px; text-align: center; color: var(--muted); font-size: 13px;">${escapeHtml(t('groupsEmptyNote', { sheet: sheet.name }))}</div>`; return; }
+        const groupsMap = new Map();
+        for (const rec of rows) { const key = rec.date || todayISO(); if (!groupsMap.has(key)) groupsMap.set(key, []); groupsMap.get(key).push(rec); }
+        const firstDateKey = groupsMap.keys().next().value;
+        if (expandedDates.size === 0 && firstDateKey) expandedDates.add(`${sheet.id}::${firstDateKey}`);
+        container.innerHTML = [...groupsMap.entries()].map(([dateKey, items]) => {
+          const groupKey = `${sheet.id}::${dateKey}`, isOpen = expandedDates.has(groupKey);
+          const grpHours = items.reduce((s, r) => round2(s + Math.max(0, round2(r.hours || 0))), 0);
+          const grpEarned = items.reduce((s, r) => round2(s + getRecordEarned(r, sheet)), 0);
+          const entriesHtml = items.map((rec) => {
+            const rateUsed = getRecordRate(rec, sheet), earned = getRecordEarned(rec, sheet);
+            const customPairs = (sheet.customColumns || []).map((c) => rec.custom?.[c.id] ? `${c.label}: ${rec.custom[c.id]}` : '').filter(Boolean);
+            const metaParts = [rec.place ? t('placePrefix', { val: rec.place }) : '', rec.workPlace ? t('locationPrefix', { val: rec.workPlace }) : '', ...customPairs].filter(Boolean);
+            return `<div class="group-entry-row"><div><div class="group-entry-main"><span class="tabular-nums">${escapeHtml(formatHours(rec.hours))} ${escapeHtml(t('hrsSuffix'))}</span><span class="group-entry-meta">@ ${escapeHtml(formatMoney(rateUsed))}${escapeHtml(t('perHrSuffix'))}</span></div><div class="group-entry-meta">${escapeHtml(metaParts.length ? metaParts.join(' · ') : t('standardEntry'))}</div></div><div class="group-entry-amount tabular-nums">${escapeHtml(formatMoney(earned))}</div></div>`;
+          }).join('');
+          const word = items.length === 1 ? t('entryWord') : t('entriesWord');
+          return `<div class="date-group-item"><button type="button" class="date-group-trigger" data-toggle-date-group="${escapeHtml(groupKey)}" aria-expanded="${isOpen ? 'true' : 'false'}"><div class="date-group-left"><span class="date-chevron">${isOpen ? '▾' : '▸'}</span><span class="date-group-title tabular-nums">${escapeHtml(dateKey)}</span><span class="date-group-count tabular-nums">${items.length} ${escapeHtml(word)}</span></div><div class="date-group-totals tabular-nums">${escapeHtml(formatHours(grpHours))} ${escapeHtml(t('hrsSuffix'))} · ${escapeHtml(formatMoney(grpEarned))}</div></button><div class="date-group-entries" ${isOpen ? '' : 'hidden'}>${entriesHtml}</div></div>`;
+        }).join('');
+      }
+
+      function rawValue(rec, col) {
+        const sheet = activeSheet();
+        if (col.key === 'date') return rec.date || ''; if (col.key === 'place') return rec.place || ''; if (col.key === 'workPlace') return rec.workPlace || '';
+        if (col.key === 'hours') return String(round2(rec.hours || 0)); if (col.key === 'rate') return String(getRecordRate(rec, sheet));
+        if (col.key === 'earned') return formatMoney(getRecordEarned(rec, sheet)); if (col.customId) return String(rec.custom?.[col.customId] || '');
+        return '';
+      }
+
+      function displayValue(rec, col) {
+        const sheet = activeSheet();
+        if (col.key === 'hours') return formatHours(rec.hours); if (col.key === 'rate') return formatMoney(getRecordRate(rec, sheet));
+        if (col.key === 'earned') return formatMoney(getRecordEarned(rec, sheet)); return rawValue(rec, col);
+      }
+
+      function saveCellValue(rec, col, val) {
+        const trimmed = String(val ?? '').trim();
+        if (col.key === 'date') { if (trimmed) rec.date = normalizeDateInput(trimmed); }
+        else if (col.key === 'place') rec.place = trimmed;
+        else if (col.key === 'workPlace') rec.workPlace = trimmed;
+        else if (col.key === 'hours') { const n = parseNumericCell(trimmed); if (Number.isFinite(n) && n >= 0) { rec.hours = round2(n); delete rec.earned; } }
+        else if (col.key === 'rate') { const n = parseNumericCell(trimmed); if (Number.isFinite(n) && n >= 0) { rec.rate = round2(n); rec.hasExplicitZeroRate = n === 0; delete rec.earned; } }
+        else if (col.customId) { if (!rec.custom || typeof rec.custom !== 'object') rec.custom = {}; rec.custom[col.customId] = trimmed; }
+        persist();
+      }
+
+      function renderDataView() {
+        const sheet = activeSheet(), rows = getOrderedRecords(sheet), cols = getSpreadsheetCols(sheet);
+        const { totalHours, totalAmount: totalEarned } = summarizeRecords(sheet, rows);
+        el('topSheetTabs').innerHTML = `
+          <button id="btnTopAddSheet" class="add-tab-btn" type="button" title="${escapeHtml(t('newSheetTitle'))}" aria-label="${escapeHtml(t('newSheetTitle'))}"><span>+</span><span>${escapeHtml(t('sheetLabel'))}</span></button>
+          ${state.sheets.map((s) => {
+            const isTabCtx = tabContextTarget && tabContextTarget.sheetId === s.id;
+            return `<div class="sheet-tab-chip ${s.id === sheet.id ? 'active' : ''} ${isTabCtx ? 'tab-context-active' : ''}" data-tab-chip-id="${escapeHtml(s.id)}"><button type="button" class="sheet-tab-btn" data-sheet-tab="${escapeHtml(s.id)}" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</button><button type="button" class="sheet-tab-del-btn" data-del-sheet-id="${escapeHtml(s.id)}" title="${escapeHtml(t('deleteSheetBtn'))}" aria-label="${escapeHtml(t('deleteSheetBtn'))} ${escapeHtml(s.name)}">×</button></div>`;
+          }).join('')}
+        `;
+        const topAddBtn = el('btnTopAddSheet'); if (topAddBtn) topAddBtn.addEventListener('click', openSheetModal);
+        const rowLabel = rows.length === 1 ? t('rowSingular') : t('rowsPlural');
+        el('dataSheetBadge').textContent = sheet.name;
+        el('dataRowCounter').textContent = `${rows.length} ${rowLabel}`;
+        el('dataSummaryBadge').textContent = `${formatHours(totalHours)} ${t('hrsSuffix')} · ${formatMoney(totalEarned)}`;
+        const viewport = el('rowsViewport'), emptyBox = el('emptyRowsBox');
+        if (rows.length === 0) { viewport.hidden = true; emptyBox.hidden = false; }
+        else {
+          viewport.hidden = false; emptyBox.hidden = true;
+          if (selectedCell.r >= rows.length) selectedCell.r = Math.max(0, rows.length - 1);
+          if (selectedCell.c >= cols.length) selectedCell.c = Math.max(0, cols.length - 1);
+          el('rowsHead').innerHTML = `<tr><th class="num-head" scope="col">#</th>${cols.map((col, idx) => `<th scope="col"><span class="col-letter">${escapeHtml(colLetter(idx))}</span><span class="col-title">${escapeHtml(col.label)}</span></th>`).join('')}</tr>`;
+          el('rowsBody').innerHTML = rows.map((rec, rIdx) => {
+            const isContextActive = contextTarget && contextTarget.recId === rec.id;
+            const cellsHtml = cols.map((col, cIdx) => {
+              const cellKey = `${rec.id}::${col.key}`, isSelected = selectedCell.r === rIdx && selectedCell.c === cIdx;
+              const isNum = col.kind === 'number' || col.kind === 'rate' || col.kind === 'earned';
+              if (editingKey === cellKey && col.kind !== 'earned') {
+                const inputType = col.kind === 'date' ? 'date' : ((col.kind === 'number' || col.kind === 'rate') ? 'number' : 'text');
+                const stepAttr = (col.kind === 'number' || col.kind === 'rate') ? 'step="any" min="0"' : '';
+                return `<td><input class="cell-input" type="${inputType}" ${stepAttr} data-cell-editor="1" data-rec-id="${escapeHtml(rec.id)}" data-col-idx="${cIdx}" value="${escapeHtml(rawValue(rec, col))}" /></td>`;
+              }
+              return `<td><div class="cell-box ${isNum ? 'num-align tabular-nums' : ''} ${col.kind === 'earned' ? 'earned-cell' : ''} ${isSelected ? 'is-selected' : ''}" data-cell-box="1" data-rec-id="${escapeHtml(rec.id)}" data-r="${rIdx}" data-c="${cIdx}" title="${escapeHtml(col.kind === 'earned' ? t('ctxHintCalculated') : t('ctxHintEditCell'))}">${escapeHtml(displayValue(rec, col))}</div></td>`;
+            }).join('');
+            return `<tr data-row-rec-id="${escapeHtml(rec.id)}" data-r="${rIdx}" class="${isContextActive ? 'row-context-active' : ''}"><td class="row-index tabular-nums">${rIdx + 1}</td>${cellsHtml}</tr>`;
+          }).join('');
+          const activeEditor = el('rowsBody').querySelector('[data-cell-editor="1"]');
+          if (activeEditor) { activeEditor.focus(); if (activeEditor.type === 'text') activeEditor.select(); }
+        }
+        applyZoom();
+      }
+
+      function render() {
+        const sheet = activeSheet(), count = (sheet.records || []).length;
+        el('headerSheetName').textContent = sheet.name; el('headerCountPill').textContent = String(count); el('entryActiveSheetBadge').textContent = sheet.name;
+        const isEntry = state.activeView === 'entry';
+        el('entryView').hidden = !isEntry; el('dataView').hidden = isEntry;
+        el('tabEntryBtn').classList.toggle('active', isEntry); el('tabEntryBtn').setAttribute('aria-selected', String(isEntry));
+        el('tabDataBtn').classList.toggle('active', !isEntry); el('tabDataBtn').setAttribute('aria-selected', String(!isEntry));
+        if (isEntry) renderDateGroups(sheet); else renderDataView();
+      }
+
+      el('btnLockLangEn').addEventListener('click', () => setLanguage('en'));
+      el('btnLockLangAr').addEventListener('click', () => setLanguage('ar'));
+
+      el('setupAuthForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearLockError('setupAuthError');
+        const p1 = String(el('setupPassInput').value || ''), p2 = String(el('setupPassConfirmInput').value || '');
+        if (p1.length < 4) { showLockError('setupAuthError', t('passTooShortErr')); el('setupPassInput').focus(); return; }
+        if (p1 !== p2) { showLockError('setupAuthError', t('passMismatchErr')); el('setupPassConfirmInput').focus(); return; }
+        const hashed = await hashPassword(p1, null);
+        state.auth = { enabled: true, passwordHash: hashed.hash, salt: hashed.salt };
+        persist(); showToast(t('passwordSavedToast')); await completeUnlock();
+      });
+
+      el('unlockAuthForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearLockError('unlockAuthError');
+        const ok = await verifyPassword(String(el('unlockPassInput').value || ''));
+        if (!ok) { showLockError('unlockAuthError', t('wrongPassErr')); el('unlockPassInput').focus(); return; }
+        await completeUnlock();
+      });
+
+      el('btnLockApp').addEventListener('click', () => {
+        if (!state.auth.passwordHash) { state.auth.enabled = true; persist(); }
+        isResetMode = false; isUnlocked = false; updateLockScreenUI();
+        setTimeout(() => { const inp = state.auth.passwordHash ? el('unlockPassInput') : el('setupPassInput'); if (inp) inp.focus(); }, 20);
+      });
+
+      el('btnResetPasswordConfirm').addEventListener('click', () => {
+        clearLockError('resetPassError'); el('resetCurrentPassInput').value = ''; el('resetNewPassInput').value = ''; el('resetConfirmPassInput').value = '';
+        isResetMode = true; updateLockScreenUI(); setTimeout(() => el('resetCurrentPassInput').focus(), 20);
+      });
+      el('btnCancelResetPass').addEventListener('click', () => { isResetMode = false; clearLockError('resetPassError'); updateLockScreenUI(); });
+
+      el('resetPassForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearLockError('resetPassError');
+        const curPass = String(el('resetCurrentPassInput').value || ''), p1 = String(el('resetNewPassInput').value || ''), p2 = String(el('resetConfirmPassInput').value || '');
+        if (!(await verifyPassword(curPass))) { showLockError('resetPassError', t('wrongPassErr')); el('resetCurrentPassInput').focus(); return; }
+        if (p1.length < 4) { showLockError('resetPassError', t('passTooShortErr')); el('resetNewPassInput').focus(); return; }
+        if (p1 !== p2) { showLockError('resetPassError', t('passMismatchErr')); el('resetConfirmPassInput').focus(); return; }
+        const hashed = await hashPassword(p1, null);
+        state.auth = { enabled: true, passwordHash: hashed.hash, salt: hashed.salt };
+        persist(); showToast(t('passwordSavedToast')); await completeUnlock();
+      });
+
+      function openSecurityModal() { clearLockError('secErrorBox'); el('secNewPassInput').value = ''; el('secConfirmPassInput').value = ''; el('securityModal').classList.add('open'); }
+      function closeSecurityModal() { el('securityModal').classList.remove('open'); }
+      el('btnOpenSecurityModalFromLock').addEventListener('click', openSecurityModal);
+      el('closeSecurityModal').addEventListener('click', closeSecurityModal);
+      el('cancelSecurityModal').addEventListener('click', closeSecurityModal);
+      el('securityModal').addEventListener('click', (e) => { if (e.target === el('securityModal')) closeSecurityModal(); });
+      el('securityForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearLockError('secErrorBox');
+        const p1 = String(el('secNewPassInput').value || ''), p2 = String(el('secConfirmPassInput').value || '');
+        if (p1 || p2) {
+          if (p1.length < 4) { showLockError('secErrorBox', t('passTooShortErr')); return; }
+          if (p1 !== p2) { showLockError('secErrorBox', t('passMismatchErr')); return; }
+          const hashed = await hashPassword(p1, null);
+          state.auth.passwordHash = hashed.hash; state.auth.salt = hashed.salt;
+        }
+        state.auth.enabled = Boolean(state.auth.passwordHash);
+        persist(); closeSecurityModal(); updateLockScreenUI(); showToast(t('passwordSavedToast'));
+      });
+      el('btnDisableAppLock').addEventListener('click', () => { state.auth.enabled = false; isResetMode = false; isUnlocked = true; persist(); closeSecurityModal(); updateLockScreenUI(); showToast(t('lockDisabledToast')); });
+
+      function sanitizeFilePart(name) { return String(name || 'work-ledger').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'work-ledger'; }
+      function downloadBlobFile(blob, filename) {
+        try {
+          if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+          const url = URL.createObjectURL(blob), link = document.createElement('a');
+          link.href = url; link.download = filename; link.rel = 'noopener'; link.style.display = 'none';
+          document.body.appendChild(link); link.click(); document.body.removeChild(link);
+          setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_err) {} }, 1500);
+          return true;
+        } catch (_err) { return false; }
+      }
+      function fitCanvasText(ctx, text, maxWidth) {
+        const str = String(text ?? ''); if (!str || maxWidth <= 8) return '';
+        if (ctx.measureText(str).width <= maxWidth) return str;
+        const ellipsis = '…'; let lo = 0, hi = str.length;
+        while (lo < hi) { const mid = Math.ceil((lo + hi) / 2), cand = str.slice(0, mid) + ellipsis; if (ctx.measureText(cand).width <= maxWidth) lo = mid; else hi = mid - 1; }
+        return lo > 0 ? str.slice(0, lo) + ellipsis : '';
+      }
+      function renderLedgerCanvasPages(sheet, rows) {
+        const hasArabic = state.lang === 'ar' || /[\u0600-\u06FF]/.test(sheet.name) || rows.some((r) => /[\u0600-\u06FF]/.test(`${r.place || ''} ${r.workPlace || ''} ${JSON.stringify(r.custom || {})}`));
+        const isRtl = hasArabic, fontBase = '"Noto Sans Arabic", "Tajawal", "Inter", system-ui, sans-serif';
+        const pageW = 1240, pageH = 1754, margin = 56, contentW = pageW - margin * 2, rowH = 44, headH = 46;
+        const { totalHours, totalAmount: totalEarned } = summarizeRecords(sheet, rows);
+        const totalAmountFormatted = formatMoney(totalEarned), totalHoursFormatted = `${formatHours(totalHours)} ${t('hrsSuffix')}`, cols = getSpreadsheetCols(sheet);
+        const idxColW = 54, remainW = contentW - idxColW;
+        const weights = cols.map((c) => (c.key === 'date' ? 1.15 : ((c.key === 'hours' || c.key === 'rate' || c.key === 'earned') ? 0.95 : 1.45)));
+        const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+        const colWidths = weights.map((w) => (w / totalWeight) * remainW);
+        const visualCols = isRtl ? [...cols.map((c, i) => ({ ...c, width: colWidths[i] })).reverse(), { key: '__idx__', label: '#', kind: 'idx', width: idxColW }] : [{ key: '__idx__', label: '#', kind: 'idx', width: idxColW }, ...cols.map((c, i) => ({ ...c, width: colWidths[i] }))];
+        const rowsPerPage = Math.max(1, Math.floor((pageH - margin * 2 - 215 - 135 - headH) / rowH));
+        const totalPages = Math.max(1, Math.ceil(rows.length / rowsPerPage)), pages = [];
+        for (let p = 0; p < totalPages; p++) {
+          const canvas = document.createElement('canvas'); canvas.width = pageW; canvas.height = pageH; const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, pageW, pageH); let y = margin;
+          ctx.direction = isRtl ? 'rtl' : 'ltr'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#0f172a'; ctx.font = `800 30px ${fontBase}`; ctx.textAlign = isRtl ? 'right' : 'left';
+          ctx.fillText(fitCanvasText(ctx, `${sheet.name} — ${t('appTitle')}`, contentW * 0.72), isRtl ? pageW - margin : margin, y + 18);
+          ctx.fillStyle = '#64748b'; ctx.font = `600 18px ${fontBase}`; ctx.textAlign = isRtl ? 'left' : 'right';
+          ctx.fillText(`${p + 1} / ${totalPages}`, isRtl ? margin : pageW - margin, y + 18);
+          y += 44; ctx.fillStyle = '#475569'; ctx.font = `500 17px ${fontBase}`; ctx.textAlign = isRtl ? 'right' : 'left';
+          ctx.fillText(new Date().toLocaleString(), isRtl ? pageW - margin : margin, y + 10);
+          y += 32; ctx.fillStyle = '#ecfdf5'; ctx.fillRect(margin, y, contentW, 92); ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 2; ctx.strokeRect(margin, y, contentW, 92);
+          ctx.fillStyle = '#065f46'; ctx.font = `800 18px ${fontBase}`; ctx.textAlign = isRtl ? 'right' : 'left';
+          ctx.fillText(t('totalAmountLabel'), isRtl ? pageW - margin - 22 : margin + 22, y + 28);
+          ctx.fillStyle = '#059669'; ctx.font = `900 34px ${fontBase}`; ctx.fillText(totalAmountFormatted, isRtl ? pageW - margin - 22 : margin + 22, y + 64);
+          ctx.fillStyle = '#0f172a'; ctx.font = `700 19px ${fontBase}`; ctx.textAlign = isRtl ? 'left' : 'right';
+          ctx.fillText(`${t('totalHoursLabel')}: ${totalHoursFormatted}  |  ${t('recordsCountLabel')}: ${rows.length}`, isRtl ? margin + 22 : pageW - margin - 22, y + 48);
+          y += 116; ctx.fillStyle = '#eef2ff'; ctx.fillRect(margin, y, contentW, headH); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.strokeRect(margin, y, contentW, headH);
+          let x = margin; ctx.fillStyle = '#1e1b4b'; ctx.font = `800 18px ${fontBase}`;
+          for (const col of visualCols) {
+            ctx.strokeRect(x, y, col.width, headH);
+            const isNum = col.kind === 'number' || col.kind === 'rate' || col.kind === 'earned';
+            ctx.direction = isRtl ? 'rtl' : 'ltr';
+            ctx.textAlign = col.kind === 'idx' ? 'center' : (isNum ? 'right' : (isRtl ? 'right' : 'left'));
+            ctx.fillText(fitCanvasText(ctx, col.label, col.width - 20), col.kind === 'idx' ? x + col.width / 2 : (isNum ? x + col.width - 12 : (isRtl ? x + col.width - 12 : x + 12)), y + headH / 2);
+            x += col.width;
+          }
+          y += headH;
+          const slice = rows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
+          slice.forEach((rec, i) => {
+            const globalIdx = p * rowsPerPage + i + 1;
+            if (i % 2 === 1) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(margin, y, contentW, rowH); }
+            let cx = margin;
+            for (const col of visualCols) {
+              ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.strokeRect(cx, y, col.width, rowH);
+              const valStr = col.kind === 'idx' ? String(globalIdx) : (displayValue(rec, col) || '—');
+              const isNum = col.kind === 'number' || col.kind === 'rate' || col.kind === 'earned';
+              ctx.direction = /[\u0600-\u06FF]/.test(valStr) ? 'rtl' : (isRtl && !isNum && col.kind !== 'idx' ? 'rtl' : 'ltr');
+              ctx.fillStyle = col.kind === 'earned' ? '#059669' : '#0f172a';
+              ctx.font = col.kind === 'earned' ? `800 18px ${fontBase}` : `500 18px ${fontBase}`;
+              ctx.textAlign = col.kind === 'idx' ? 'center' : (isNum ? 'right' : (isRtl ? 'right' : 'left'));
+              ctx.fillText(fitCanvasText(ctx, valStr, col.width - 20), col.kind === 'idx' ? cx + col.width / 2 : (isNum ? cx + col.width - 12 : (isRtl ? cx + col.width - 12 : cx + 12)), y + rowH / 2);
+              cx += col.width;
+            }
+            y += rowH;
+          });
+          const bottomY = pageH - margin - 88;
+          ctx.fillStyle = '#f1f5f9'; ctx.fillRect(margin, bottomY, contentW, 88); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(margin, bottomY, contentW, 88);
+          ctx.direction = isRtl ? 'rtl' : 'ltr'; ctx.fillStyle = '#0f172a'; ctx.font = `800 20px ${fontBase}`; ctx.textAlign = isRtl ? 'right' : 'left';
+          ctx.fillText(t('totalAmountLabel'), isRtl ? pageW - margin - 22 : margin + 22, bottomY + 30);
+          ctx.fillStyle = '#059669'; ctx.font = `900 32px ${fontBase}`; ctx.fillText(totalAmountFormatted, isRtl ? pageW - margin - 22 : margin + 22, bottomY + 62);
+          ctx.fillStyle = '#334155'; ctx.font = `700 18px ${fontBase}`; ctx.textAlign = isRtl ? 'left' : 'right';
+          ctx.fillText(`${t('totalHoursLabel')}: ${totalHoursFormatted}  |  ${t('recordsCountLabel')}: ${rows.length}`, isRtl ? margin + 22 : pageW - margin - 22, bottomY + 46);
+          pages.push(canvas);
+        }
+        return pages;
+      }
+      function buildLedgerPdfBlob(sheet, rows) {
+        const canvases = renderLedgerCanvasPages(sheet, rows), pageW = 595.28, pageH = 841.89, enc = new TextEncoder();
+        const pageImages = canvases.map((canvas) => {
+          const base64 = canvas.toDataURL('image/jpeg', 0.92).split(',')[1], bin = atob(base64), bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return { width: canvas.width, height: canvas.height, bytes };
+        });
+        const pageObjNums = pageImages.map((_, i) => 3 + i * 3), totalObjs = 2 + pageImages.length * 3, chunks = [], offsets = [0];
+        let byteLen = 0;
+        const pushText = (str) => { const b = enc.encode(str); chunks.push(b); byteLen += b.length; };
+        const pushBytes = (b) => { chunks.push(b); byteLen += b.length; };
+        pushText('%PDF-1.4\n');
+        offsets.push(byteLen); pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.push(byteLen); pushText(`2 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map((n) => `${n} 0 R`).join(' ')}] /Count ${pageImages.length} >>\nendobj\n`);
+        pageImages.forEach((img, i) => {
+          const pNum = 3 + i * 3, imNum = 4 + i * 3, cNum = 5 + i * 3, cs = `q\n${pageW.toFixed(2)} 0 0 ${pageH.toFixed(2)} 0 0 cm\n/Im${i + 1} Do\nQ`;
+          offsets.push(byteLen); pushText(`${pNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im${i + 1} ${imNum} 0 R >> >> /Contents ${cNum} 0 R >>\nendobj\n`);
+          offsets.push(byteLen); pushText(`${imNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n`);
+          pushBytes(img.bytes); pushText('\nendstream\nendobj\n');
+          offsets.push(byteLen); pushText(`${cNum} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+        });
+        const xrefStart = byteLen;
+        let xref = `xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i <= totalObjs; i++) xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        xref += `trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+        pushText(xref);
+        const out = new Uint8Array(byteLen); let pos = 0; for (const c of chunks) { out.set(c, pos); pos += c.length; }
+        return new Blob([out], { type: 'application/pdf' });
+      }
+      function buildShareSummaryText(sheet, rows) {
+        const { totalHours, totalAmount: totalEarned } = summarizeRecords(sheet, rows);
+        const lines = [`${t('appTitle')} — ${sheet.name}`, `${t('totalAmountLabel')}: ${formatMoney(totalEarned)} (${formatHours(totalHours)} ${t('hrsSuffix')} | ${rows.length})`, '------------------------------'];
+        const previewRows = rows.slice(0, 20);
+        previewRows.forEach((rec, idx) => { lines.push([`${idx + 1}. ${rec.date || ''}`, rec.place || '', rec.workPlace || '', `${formatHours(rec.hours)} ${t('hrsSuffix')}`, formatMoney(getRecordEarned(rec, sheet))].filter(Boolean).join(' | ')); });
+        if (rows.length > previewRows.length) lines.push(`+${rows.length - previewRows.length}`);
+        lines.push('------------------------------', `${t('totalAmountLabel')}: ${formatMoney(totalEarned)}`);
+        return lines.join('\n');
+      }
+      async function copyTextFallback(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { try { await navigator.clipboard.writeText(text); return true; } catch (_err) {} }
+        try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); return Boolean(ok); } catch (_err) { return false; }
+      }
+      function openShareModal() { el('shareModal').classList.add('open'); }
+      function closeShareModal() { el('shareModal').classList.remove('open'); }
+      function createShareReportAssets(sheet, rows) {
+        const pdfBlob = buildLedgerPdfBlob(sheet, rows), fileName = `${sanitizeFilePart(sheet.name)}-work-ledger.pdf`, title = `${t('appTitle')} — ${sheet.name}`, summaryText = buildShareSummaryText(sheet, rows);
+        let pdfFile = null; try { if (typeof File === 'function') pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' }); } catch (_err) {}
+        return { pdfBlob, fileName, title, summaryText, pdfFile };
+      }
+      async function triggerUniversalShare({ downloadCompanion = true, openModalOnUnsupported = false } = {}) {
+        const sheet = activeSheet(), rows = getOrderedRecords(sheet), { pdfBlob, fileName, title, summaryText, pdfFile } = createShareReportAssets(sheet, rows);
+        if (downloadCompanion) downloadBlobFile(pdfBlob, fileName);
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          try { if (pdfFile && typeof navigator.canShare === 'function' && navigator.canShare({ files: [pdfFile] })) { await navigator.share({ title, text: summaryText, files: [pdfFile] }); closeShareModal(); showToast(t('sharedFileToast', { file: fileName })); return; } }
+          catch (err) { if (err && err.name === 'AbortError') { showToast(t('savedFileToast', { file: fileName })); return; } }
+          try { await navigator.share({ title, text: summaryText }); closeShareModal(); showToast(t('sharedSummarySavedToast', { file: fileName })); return; }
+          catch (err) { if (err && err.name === 'AbortError') { showToast(t('savedFileToast', { file: fileName })); return; } }
+        }
+        if (openModalOnUnsupported) { openShareModal(); showToast(t('chooseShareToast', { file: fileName })); }
+        else { closeShareModal(); showToast(t('downloadedFileToast', { file: fileName })); }
+      }
+      function triggerDownloadPdfOnly() { const sheet = activeSheet(), { pdfBlob, fileName } = createShareReportAssets(sheet, getOrderedRecords(sheet)); downloadBlobFile(pdfBlob, fileName); closeShareModal(); showToast(t('downloadedFileToast', { file: fileName })); }
+      function triggerShareWhatsApp() { const sheet = activeSheet(), summaryText = buildShareSummaryText(sheet, getOrderedRecords(sheet)); const win = window.open(`https://wa.me/?text=${encodeURIComponent(summaryText)}`, '_blank', 'noopener,noreferrer'); if (!win) { copyTextFallback(summaryText); showToast(t('whatsappCopiedToast')); } else showToast(t('whatsappOpenedToast')); closeShareModal(); }
+      async function triggerCopySummary() { const sheet = activeSheet(), ok = await copyTextFallback(buildShareSummaryText(sheet, getOrderedRecords(sheet))); closeShareModal(); showToast(ok ? t('summaryCopiedToast') : t('summaryCopyErrToast')); }
+      function handleExportCsv() {
+        const sheet = activeSheet(), rows = getOrderedRecords(sheet), cols = getSpreadsheetCols(sheet);
+        const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const lines = [cols.map((c) => escapeCsv(c.label)).join(','), ...rows.map((rec) => cols.map((col) => escapeCsv(displayValue(rec, col))).join(','))];
+        downloadBlobFile(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `${sanitizeFilePart(sheet.name)}-work-ledger.csv`);
+        showToast(t('csvExportedToast'));
+      }
+      function renderPrintableView(sheet, rows) {
+        const container = el('printSheetView'); if (!container) return;
+        const cols = getSpreadsheetCols(sheet), { totalHours, totalAmount: totalEarned } = summarizeRecords(sheet, rows);
+        const bodyHtml = rows.length ? rows.map((rec, idx) => `<tr><td class="num">${idx + 1}</td>${cols.map((col) => `<td class="${(col.kind === 'number' || col.kind === 'rate' || col.kind === 'earned') ? 'num' : ''}">${escapeHtml(displayValue(rec, col) || '—')}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length + 1}">—</td></tr>`;
+        container.innerHTML = `<div class="print-header"><div><h2 class="print-title">${escapeHtml(sheet.name)} — ${escapeHtml(t('appTitle'))}</h2><p class="print-meta">${escapeHtml(new Date().toLocaleString())}</p></div><div class="print-summary"><span>${rows.length}</span><span>${escapeHtml(formatHours(totalHours))} ${escapeHtml(t('hrsSuffix'))}</span><span>${escapeHtml(formatMoney(totalEarned))}</span></div></div><table class="print-table"><thead><tr><th class="num">#</th>${cols.map((col) => `<th class="${(col.kind === 'number' || col.kind === 'rate' || col.kind === 'earned') ? 'num' : ''}">${escapeHtml(col.label)}</th>`).join('')}</tr></thead><tbody>${bodyHtml}</tbody><tfoot><tr><th colspan="${cols.length + 1}" style="text-align: end;">${escapeHtml(t('totalAmountLabel'))}: ${escapeHtml(formatMoney(totalEarned))}</th></tr></tfoot></table>`;
+      }
+      function handlePrintSheet() { const sheet = activeSheet(); renderPrintableView(sheet, getOrderedRecords(sheet)); try { window.print(); } catch (_err) { showToast(t('printFallbackToast')); } }
+
+      el('btnLangEn').addEventListener('click', () => setLanguage('en'));
+      el('btnLangAr').addEventListener('click', () => setLanguage('ar'));
+      el('tabEntryBtn').addEventListener('click', () => { syncEntryFormFields(false, true); setView('entry'); });
+      el('tabDataBtn').addEventListener('click', () => setView('data'));
+      el('btnEmptyGoEntry').addEventListener('click', () => { syncEntryFormFields(false, true); setView('entry'); });
+      el('entrySheetSelect').addEventListener('change', (e) => { state.activeSheetId = e.target.value; selectedCell = { r: 0, c: 0 }; editingKey = null; persist(); syncEntryFormFields(false, true); render(); });
+
+      el('topSheetTabs').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('[data-del-sheet-id]') || e.target.closest('#btnTopAddSheet')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const chip = e.target.closest('.sheet-tab-chip[data-tab-chip-id]'); if (!chip) return;
+        cancelTabPressTimer(); const sheetId = chip.dataset.tabChipId; tabPressChipEl = chip; tabPressChipEl.classList.add('tab-pressing'); tabPressStartPos = { x: e.clientX, y: e.clientY };
+        tabPressTimer = setTimeout(() => { suppressNextClick = true; const pos = tabPressStartPos || { x: e.clientX, y: e.clientY }; cancelTabPressTimer(); try { navigator.vibrate?.(18); } catch (_err) {} openTabContextMenu({ sheetId, clientX: pos.x, clientY: pos.y }); }, LONG_PRESS_MS);
+      });
+      el('topSheetTabs').addEventListener('pointermove', (e) => { if (!tabPressTimer || !tabPressStartPos) return; if (Math.abs(e.clientX - tabPressStartPos.x) > 10 || Math.abs(e.clientY - tabPressStartPos.y) > 10) cancelTabPressTimer(); });
+      el('topSheetTabs').addEventListener('pointerup', cancelTabPressTimer);
+      el('topSheetTabs').addEventListener('pointercancel', cancelTabPressTimer);
+      el('topSheetTabs').addEventListener('scroll', cancelTabPressTimer, { passive: true });
+      el('topSheetTabs').addEventListener('contextmenu', (e) => { const chip = e.target.closest('.sheet-tab-chip[data-tab-chip-id]'); if (!chip) return; e.preventDefault(); cancelTabPressTimer(); openTabContextMenu({ sheetId: chip.dataset.tabChipId, clientX: e.clientX, clientY: e.clientY }); });
+      el('topSheetTabs').addEventListener('click', (e) => {
+        if (suppressNextClick) { suppressNextClick = false; return; }
+        const delBtn = e.target.closest('[data-del-sheet-id]'); if (delBtn) { e.stopPropagation(); closeRowContextMenu(); closeTabContextMenu(); openDeleteSheetModal(delBtn.dataset.delSheetId); return; }
+        const btn = e.target.closest('[data-sheet-tab]'); if (!btn) return;
+        closeRowContextMenu(); closeTabContextMenu(); state.activeSheetId = btn.dataset.sheetTab; selectedCell = { r: 0, c: 0 }; editingKey = null; persist(); syncEntryFormFields(false, true); render();
+      });
+
+      el('dateGroupsContainer').addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-toggle-date-group]'); if (!trigger) return;
+        const key = trigger.dataset.toggleDateGroup; if (expandedDates.has(key)) expandedDates.delete(key); else expandedDates.add(key);
+        renderDateGroups(activeSheet());
+      });
+      el('btnMinusHours').addEventListener('click', () => { el('f-hours').value = String(Math.max(0, round2(Math.max(0, round2(el('f-hours').value || 0)) - 0.5))); updateEarnedPreview(); });
+      el('btnPlusHours').addEventListener('click', () => { el('f-hours').value = String(round2(Math.max(0, round2(el('f-hours').value || 0)) + 0.5)); updateEarnedPreview(); });
+      el('f-hours').addEventListener('input', updateEarnedPreview);
+      el('btnClearForm').addEventListener('click', () => { syncEntryFormFields(true, true); setEntryStatus(t('formClearedToast')); showToast(t('formClearedToast')); });
+
+      function handleSaveRecord(event) {
+        event?.preventDefault?.();
+        try {
+          const sheet = activeSheet(), dateVal = String(el('f-date').value || '').trim() || todayISO(), placeVal = String(el('f-place').value || '').trim(), workPlaceVal = String(el('f-workPlace').value || '').trim();
+          const hoursVal = Math.max(0, round2(el('f-hours').value || 0)), rateVal = Math.max(0, round2(sheet.defaultRate || 0));
+          if (isColVisible(sheet, 'hours') && hoursVal <= 0) { setEntryStatus(t('needHoursBanner')); showToast(t('needHoursToast')); el('f-hours').focus(); return; }
+          const custom = {}; el('customInputsContainer').querySelectorAll('[data-entry-custom]').forEach((inp) => { custom[inp.dataset.entryCustom] = String(inp.value || '').trim(); });
+          const earnedVal = round2(hoursVal * rateVal);
+          sheet.records.push({ id: uid(), date: dateVal, place: placeVal, workPlace: workPlaceVal, hours: hoursVal, rate: rateVal, earned: earnedVal, custom, createdAt: Date.now() });
+          expandedDates.add(`${sheet.id}::${dateVal}`);
+          const ordered = getOrderedRecords(sheet); selectedCell = { r: Math.max(0, ordered.length - 1), c: 0 }; editingKey = null;
+          persist(); syncEntryFormFields(true, true); render();
+          const msg = t('savedRecordMsg', { hrs: formatHours(hoursVal), earned: formatMoney(earnedVal), sheet: sheet.name });
+          setEntryStatus(msg); showToast(msg);
+        } catch (_err) { setEntryStatus(t('saveErrorBanner')); showToast(t('saveErrorToast')); }
+      }
+      el('entryForm').addEventListener('submit', handleSaveRecord);
+      el('btnSaveRecord').addEventListener('click', handleSaveRecord);
+
+      el('btnZoomIn').addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+      el('btnZoomOut').addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
+      el('btnZoomReset').addEventListener('click', () => setZoom(1));
+
+      el('btnShareData').addEventListener('click', () => triggerUniversalShare({ downloadCompanion: true, openModalOnUnsupported: true }));
+      el('closeShareModal').addEventListener('click', closeShareModal);
+      el('doneShareModal').addEventListener('click', closeShareModal);
+      el('shareModal').addEventListener('click', (e) => { if (e.target === el('shareModal')) closeShareModal(); });
+      el('btnSharePdfFile').addEventListener('click', () => triggerUniversalShare({ downloadCompanion: true, openModalOnUnsupported: false }));
+      el('btnDownloadPdfOnly').addEventListener('click', triggerDownloadPdfOnly);
+      el('btnShareWhatsApp').addEventListener('click', triggerShareWhatsApp);
+      el('btnCopySummary').addEventListener('click', triggerCopySummary);
+      el('btnPrintFromShare').addEventListener('click', () => { closeShareModal(); handlePrintSheet(); });
+      el('btnExportCsvData').addEventListener('click', handleExportCsv);
+      el('btnPrintData').addEventListener('click', handlePrintSheet);
+
+      function addBlankRow() {
+        const sheet = activeSheet(), dateVal = todayISO();
+        sheet.records.push({ id: uid(), date: dateVal, place: '', workPlace: '', hours: 0, rate: Math.max(0, round2(sheet.defaultRate || 0)), custom: {}, createdAt: Date.now() });
+        expandedDates.add(`${sheet.id}::${dateVal}`);
+        const ordered = getOrderedRecords(sheet); selectedCell = { r: Math.max(0, ordered.length - 1), c: 0 }; editingKey = null;
+        persist(); render(); showToast(t('rowAddedToast'));
+      }
+      el('btnAddBlankRow').addEventListener('click', addBlankRow);
+      el('btnEmptyAddRow').addEventListener('click', addBlankRow);
+
+      function cancelPressTimer() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } if (pressRowEl) { pressRowEl.classList.remove('row-pressing'); pressRowEl = null; } pressStartPos = null; }
+      function openRowContextMenu({ recId, rIdx, cIdx, clientX, clientY }) {
+        const sheet = activeSheet(), rec = sheet.records.find((r) => r.id === recId); if (!rec) return;
+        editingKey = null; selectedCell = { r: rIdx, c: cIdx }; contextTarget = { recId, rIdx, cIdx }; renderDataView();
+        el('contextMenuTitle').textContent = t('ctxRowTitle', { row: rIdx + 1 }) + (rec.date ? ` · ${rec.date}` : '');
+        el('contextPasteHint').textContent = copiedRecord ? t('ctxCopiedRow') : t('ctxClipboard');
+        const menu = el('rowContextMenu'), backdrop = el('rowContextBackdrop'); backdrop.classList.add('open'); menu.classList.add('open');
+        const rect = menu.getBoundingClientRect(), pad = 12;
+        let x = Number.isFinite(clientX) ? clientX : window.innerWidth / 2 - rect.width / 2;
+        let y = Number.isFinite(clientY) ? clientY : window.innerHeight / 2 - rect.height / 2;
+        if (x + rect.width > window.innerWidth - pad) x = window.innerWidth - rect.width - pad;
+        if (x < pad) x = pad;
+        if (y + rect.height > window.innerHeight - pad) y = Math.max(pad, y - rect.height);
+        if (y < pad) y = pad;
+        menu.style.left = `${Math.round(x)}px`; menu.style.top = `${Math.round(y)}px`;
+      }
+      function closeRowContextMenu() { const hadTarget = Boolean(contextTarget); contextTarget = null; el('rowContextBackdrop').classList.remove('open'); el('rowContextMenu').classList.remove('open'); if (hadTarget && state.activeView === 'data') renderDataView(); }
+      el('rowContextBackdrop').addEventListener('click', closeRowContextMenu);
+
+      el('rowContextMenu').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-row-action]'); if (!btn || !contextTarget) return;
+        const action = btn.dataset.rowAction, { recId, rIdx, cIdx } = contextTarget, sheet = activeSheet(), rec = sheet.records.find((r) => r.id === recId), cols = getSpreadsheetCols(sheet);
+        closeRowContextMenu();
+        if (action === 'edit') {
+          if (!rec) return;
+          let targetColIdx = cIdx; if (!cols[targetColIdx] || cols[targetColIdx].kind === 'earned') targetColIdx = cols.findIndex((c) => c.kind !== 'earned');
+          if (targetColIdx < 0 || !cols[targetColIdx]) { showToast(t('noEditableColsToast')); return; }
+          selectedCell = { r: rIdx, c: targetColIdx }; editingKey = `${rec.id}::${cols[targetColIdx].key}`; renderDataView(); return;
+        }
+        if (action === 'copy') {
+          if (!rec) return;
+          copiedRecord = { date: rec.date || todayISO(), place: rec.place || '', workPlace: rec.workPlace || '', hours: round2(rec.hours || 0), rate: getRecordRate(rec, sheet), earned: getRecordEarned(rec, sheet), hasExplicitZeroRate: Boolean(rec.hasExplicitZeroRate), custom: rec.custom && typeof rec.custom === 'object' ? { ...rec.custom } : {} };
+          await copyTextFallback(cols.map((col) => displayValue(rec, col)).join('\t')); showToast(t('rowCopiedToast', { row: rIdx + 1 })); return;
+        }
+        if (action === 'paste') {
+          if (copiedRecord) {
+            const pasted = { id: uid(), date: copiedRecord.date || todayISO(), place: copiedRecord.place || '', workPlace: copiedRecord.workPlace || '', hours: round2(copiedRecord.hours || 0), rate: round2(copiedRecord.rate || 0), earned: round2(copiedRecord.earned || 0), hasExplicitZeroRate: Boolean(copiedRecord.hasExplicitZeroRate), custom: { ...(copiedRecord.custom || {}) }, createdAt: Date.now() };
+            sheet.records.push(pasted); expandedDates.add(`${sheet.id}::${pasted.date}`);
+            const ordered = getOrderedRecords(sheet); selectedCell = { r: Math.max(0, ordered.length - 1), c: cIdx }; editingKey = null; persist(); render(); showToast(t('rowPastedToast')); return;
+          }
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+              const clipText = await navigator.clipboard.readText(), matrix = parseDelimitedText(clipText);
+              if (matrix.length > 1 || (matrix[0] && matrix[0].length > 1)) { const importedCount = importDelimitedRows(clipText, cIdx); if (importedCount > 0) { showToast(t('pastedRowsToast', { count: importedCount })); return; } }
+              const targetCol = cols[cIdx]; if (clipText && rec && targetCol && targetCol.kind !== 'earned') { saveCellValue(rec, targetCol, clipText); render(); showToast(t('cellPastedToast')); return; }
+            }
+          } catch (_err) {}
+          await openPasteModal(); return;
+        }
+        if (action === 'delete') { sheet.records = sheet.records.filter((r) => r.id !== recId); editingKey = null; persist(); render(); showToast(t('rowDeletedToast', { row: rIdx + 1 })); }
+      });
+
+      el('rowsBody').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('[data-cell-editor="1"]') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const tr = e.target.closest('tr[data-row-rec-id]'); if (!tr) return;
+        cancelPressTimer(); const box = e.target.closest('[data-cell-box="1"]'), recId = tr.dataset.rowRecId, rIdx = Number(tr.dataset.r || 0), cIdx = box ? Number(box.dataset.c || 0) : 0;
+        pressRowEl = tr; pressRowEl.classList.add('row-pressing'); pressStartPos = { x: e.clientX, y: e.clientY };
+        pressTimer = setTimeout(() => { suppressNextClick = true; const pos = pressStartPos || { x: e.clientX, y: e.clientY }; cancelPressTimer(); try { navigator.vibrate?.(18); } catch (_err) {} openRowContextMenu({ recId, rIdx, cIdx, clientX: pos.x, clientY: pos.y }); }, LONG_PRESS_MS);
+      });
+      el('rowsBody').addEventListener('pointermove', (e) => { if (!pressTimer || !pressStartPos) return; if (Math.abs(e.clientX - pressStartPos.x) > 10 || Math.abs(e.clientY - pressStartPos.y) > 10) cancelPressTimer(); });
+      el('rowsBody').addEventListener('pointerup', cancelPressTimer);
+      el('rowsBody').addEventListener('pointercancel', cancelPressTimer);
+      el('rowsViewport').addEventListener('scroll', cancelPressTimer, { passive: true });
+      el('rowsBody').addEventListener('contextmenu', (e) => {
+        if (e.target.closest('[data-cell-editor="1"]')) return;
+        const tr = e.target.closest('tr[data-row-rec-id]'); if (!tr) return;
+        e.preventDefault(); cancelPressTimer(); const box = e.target.closest('[data-cell-box="1"]');
+        openRowContextMenu({ recId: tr.dataset.rowRecId, rIdx: Number(tr.dataset.r || 0), cIdx: box ? Number(box.dataset.c || 0) : 0, clientX: e.clientX, clientY: e.clientY });
+      });
+      el('rowsBody').addEventListener('click', (e) => {
+        if (suppressNextClick) { suppressNextClick = false; return; }
+        const box = e.target.closest('[data-cell-box="1"]'); if (!box) return;
+        const r = Number(box.dataset.r || 0), c = Number(box.dataset.c || 0);
+        if (selectedCell.r !== r || selectedCell.c !== c) { selectedCell = { r, c }; editingKey = null; render(); }
+      });
+      el('rowsBody').addEventListener('dblclick', (e) => {
+        const box = e.target.closest('[data-cell-box="1"]'); if (!box) return;
+        const recId = box.dataset.recId, r = Number(box.dataset.r || 0), c = Number(box.dataset.c || 0), cols = getSpreadsheetCols(activeSheet()), col = cols[c];
+        if (!col || col.kind === 'earned') return;
+        selectedCell = { r, c }; editingKey = `${recId}::${col.key}`; render();
+      });
+
+      function finishEditor(inp) {
+        if (!inp) return;
+        const recId = inp.dataset.recId, cIdx = Number(inp.dataset.colIdx || 0), sheet = activeSheet(), rec = sheet.records.find((r) => r.id === recId), col = getSpreadsheetCols(sheet)[cIdx];
+        editingKey = null; if (rec && col) saveCellValue(rec, col, inp.value); render();
+      }
+      el('rowsBody').addEventListener('focusout', (e) => { const inp = e.target.closest('[data-cell-editor="1"]'); if (inp) finishEditor(inp); });
+      el('rowsBody').addEventListener('keydown', (e) => {
+        const inp = e.target.closest('[data-cell-editor="1"]'); if (!inp) return;
+        if (e.key === 'Enter') { e.preventDefault(); finishEditor(inp); } else if (e.key === 'Escape') { e.preventDefault(); editingKey = null; render(); }
+      });
+
+      document.addEventListener('paste', (e) => {
+        if (state.activeView !== 'data') return;
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') return;
+        const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+        if (!text || !text.trim()) return;
+        e.preventDefault(); closePasteModal();
+        const added = importDelimitedRows(text, selectedCell.c || 0);
+        if (added > 0) showToast(t('pastedRowsToast', { count: added }));
+      });
+
+      function openSheetModal() { el('newSheetName').value = ''; el('sheetModal').classList.add('open'); setTimeout(() => el('newSheetName').focus(), 20); }
+      function closeSheetModal() { el('sheetModal').classList.remove('open'); }
+      el('btnOpenNewSheet').addEventListener('click', openSheetModal);
+      el('closeSheetModal').addEventListener('click', closeSheetModal);
+      el('cancelSheetModal').addEventListener('click', closeSheetModal);
+      el('sheetModal').addEventListener('click', (e) => { if (e.target === el('sheetModal')) closeSheetModal(); });
+      el('sheetForm').addEventListener('submit', (e) => {
+        e.preventDefault(); const name = el('newSheetName').value.trim(); if (!name) return;
+        const created = makeSheet(name, activeSheet().defaultRate, state.lang);
+        state.sheets.push(created); state.activeSheetId = created.id; selectedCell = { r: 0, c: 0 }; editingKey = null;
+        persist(); closeSheetModal(); syncEntryFormFields(true, true); render(); showToast(t('sheetCreatedToast'));
+      });
+
+      function openRateModal() { el('rateInput').value = String(activeSheet().defaultRate ?? 0); el('rateModal').classList.add('open'); setTimeout(() => el('rateInput').focus(), 20); }
+      function closeRateModal() { el('rateModal').classList.remove('open'); }
+      el('btnOpenRate').addEventListener('click', openRateModal);
+      el('closeRateModal').addEventListener('click', closeRateModal);
+      el('cancelRateModal').addEventListener('click', closeRateModal);
+      el('rateModal').addEventListener('click', (e) => { if (e.target === el('rateModal')) closeRateModal(); });
+      el('rateForm').addEventListener('submit', (e) => {
+        e.preventDefault(); activeSheet().defaultRate = Math.max(0, round2(el('rateInput').value || 0));
+        persist(); closeRateModal(); syncEntryFormFields(false, true); render(); showToast(t('rateSavedToast'));
+      });
+
+      let draftHiddenCols = new Set(), draftCustomCols = [];
+      const standardKeys = ['date', 'place', 'workPlace', 'hours', 'rate', 'earned'];
+      function renderColEditors() {
+        const sheet = activeSheet(), activeStdKeys = standardKeys.filter((key) => !draftHiddenCols.has(key));
+        el('stdColsList').innerHTML = activeStdKeys.map((key) => `<div class="col-row"><input type="text" data-std-name="${key}" value="${escapeHtml(sheet.labels[key])}" /><button class="col-tag-btn" type="button" data-remove-std-col="${key}">${escapeHtml(t('removeColBtn'))}</button></div>`).join('');
+        el('customColsList').innerHTML = draftCustomCols.map((col) => `<div class="col-row" data-custom-row="${escapeHtml(col.id)}"><input type="text" value="${escapeHtml(col.label)}" /><button class="col-del-btn" type="button" data-del-custom="${escapeHtml(col.id)}">×</button></div>`).join('');
+      }
+      function openColumnsModal() { const sheet = activeSheet(); draftHiddenCols = new Set(sheet.hiddenColumns || []); draftCustomCols = (sheet.customColumns || []).map((c) => ({ ...c })); renderColEditors(); el('columnsModal').classList.add('open'); }
+      function closeColumnsModal() { el('columnsModal').classList.remove('open'); }
+      el('btnOpenColumns').addEventListener('click', openColumnsModal);
+      el('closeColumnsModal').addEventListener('click', closeColumnsModal);
+      el('cancelColumnsModal').addEventListener('click', closeColumnsModal);
+      el('columnsModal').addEventListener('click', (e) => { if (e.target === el('columnsModal')) closeColumnsModal(); });
+      el('stdColsList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-std-col]'); if (!btn) return;
+        const key = btn.dataset.removeStdCol, visibleStd = standardKeys.filter((k) => !draftHiddenCols.has(k)).length;
+        if (visibleStd + draftCustomCols.length <= 1) { showToast(t('minOneColToast')); return; }
+        draftHiddenCols.add(key); renderColEditors();
+      });
+      el('btnAddCustomCol').addEventListener('click', () => { draftCustomCols.push({ id: uid(), label: t('defaultCustomCol') }); renderColEditors(); });
+      el('customColsList').addEventListener('click', (e) => { const btn = e.target.closest('[data-del-custom]'); if (!btn) return; draftCustomCols = draftCustomCols.filter((c) => c.id !== btn.dataset.delCustom); renderColEditors(); });
+      el('columnsForm').addEventListener('submit', (e) => {
+        e.preventDefault(); const sheet = activeSheet(), fallback = defaultLabels(state.lang), nextLabels = { ...sheet.labels };
+        el('stdColsList').querySelectorAll('[data-std-name]').forEach((inp) => { const k = inp.dataset.stdName; nextLabels[k] = inp.value.trim() || fallback[k]; });
+        sheet.labels = nextLabels; sheet.hiddenColumns = [...draftHiddenCols];
+        sheet.customColumns = [...el('customColsList').querySelectorAll('[data-custom-row]')].map((row) => ({ id: row.dataset.customRow, label: row.querySelector('input').value.trim() || t('defaultCustomCol') }));
+        editingKey = null; persist(); closeColumnsModal(); syncEntryFormFields(false, true); render(); showToast(t('colsSavedToast'));
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeRowContextMenu(); closeTabContextMenu(); closeRenameSheetModal(); closeDeleteSheetModal();
+          closePasteModal(); closeShareModal(); closeSheetModal(); closeRateModal(); closeColumnsModal(); closeSecurityModal();
+        }
+      });
+
+      applyLanguageDirection();
+      syncEntryFormFields(true, true);
+      applyZoom();
+      updateLockScreenUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
